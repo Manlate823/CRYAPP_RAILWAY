@@ -39,6 +39,8 @@ function createAuth(pool) {
           [nombre, correo, hash]
         );
 
+        // Un mes de Premium para cuentas nuevas; al vencer vuelve a Básico sin borrar datos ni cobrar.
+        try{await pool.query("INSERT INTO cryapp_user_subscriptions(user_id,plan_id,starts_at,ends_at,is_trial) SELECT $1,'premium',now(),now()+interval '1 month',TRUE WHERE EXISTS(SELECT 1 FROM cryapp_subscription_plans WHERE id='premium' AND active=TRUE) AND NOT EXISTS(SELECT 1 FROM cryapp_user_subscriptions WHERE user_id=$1)",[result.rows[0].id]);}catch(e){console.error('Prueba gratuita no creada:',e.message)}
         res.writeHead(201);
         return res.end(JSON.stringify({
           status:'ok',

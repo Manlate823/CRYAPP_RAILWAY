@@ -3,7 +3,9 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const pathModule = require('node:path');
 
-const SCHEMA = fs.readFileSync(pathModule.join(__dirname, 'sql', '005_stripe.sql'), 'utf8');
+const SCHEMA = ['005_stripe.sql', '006_tiers.sql'].map(f => fs.readFileSync(pathModule.join(__dirname, 'sql', f), 'utf8')).join('\n');
+const TIER_PLAN = { intermedio: 'pro', premium: 'premium' }; // Intermedio conserva el id interno 'pro'
+const INTERVALS = { monthly: 'MONTHLY', yearly: 'YEARLY' };
 const ACTIVE = new Set(['active', 'trialing']);
 const TOLERANCE_SECONDS = 300;
 const MAX_WEBHOOK_BYTES = 1024 * 1024;
@@ -51,21 +53,29 @@ module.exports = function createStripe(pool, identify, opts = {}) {
     return j;
   }
 
-  const priceFor = interval => interval === 'monthly' ? env.STRIPE_PRICE_MONTHLY : interval === 'yearly' ? env.STRIPE_PRICE_YEARLY : null;
-  const planForPrice = priceId => (priceId && (priceId === env.STRIPE_PRICE_MONTHLY || priceId === env.STRIPE_PRICE_YEARLY)) ? 'pro' : null;
+  const priceFor = (tier, interval) => (TIER_PLAN[tier] && INTERVALS[interval]) ? env[`STRIPE_PRICE_${tier.toUpperCase()}_${INTERVALS[interval]}`] : null;
+  const planForPrice = priceId => {
+    if (!priceId) return null;
+    for (const tier of Object.keys(TIER_PLAN)) for (const iv of Object.values(INTERVALS)) if (env[`STRIPE_PRICE_${tier.toUpperCase()}_${iv}`] === priceId) return TIER_PLAN[tier];
+    // Precios anteriores (4.99 / 49.99, archivados): las suscripciones existentes siguen siendo Intermedio.
+    if (priceId === env.STRIPE_PRICE_MONTHLY || priceId === env.STRIPE_PRICE_YEARLY) return 'pro';
+    return null;
+  };
+  const readJson = async req => { try { return JSON.parse((await readRaw(req, 4096)).toString('utf8') || '{}'); } catch { return null; } };
+  const liveSub = async (db, uid) => (await db.query("SELECT stripe_subscription_id,status,plan_id,price_id,cancel_at_period_end FROM cryapp_stripe_subscriptions WHERE user_id=$1 AND status IN ('active','trialing','past_due') ORDER BY updated_at DESC LIMIT 1", [uid])).rows[0];
 
   async function checkout(req, res) {
     const uid = await identify(req);
-    let data = {};
-    try { data = JSON.parse((await readRaw(req, 4096)).toString('utf8') || '{}'); } catch { return reply(res, 400, { error: 'Solicitud inválida' }); }
-    const price = priceFor(data.interval);
-    if (!price) return reply(res, 400, { error: 'interval debe ser monthly o yearly' });
+    const data = await readJson(req);
+    if (!data) return reply(res, 400, { error: 'Solicitud inválida' });
+    const tier = data.tier || 'intermedio';
+    const price = priceFor(tier, data.interval);
+    if (!price) return reply(res, 400, { error: 'tier debe ser intermedio o premium e interval monthly o yearly' });
     await init();
-    // Preservar suscripciones manuales/premium vigentes: no se vende encima.
-    const cur = await pool.query('SELECT plan_id,ends_at,stripe_subscription_id FROM cryapp_user_subscriptions WHERE user_id=$1 AND ends_at>now()', [uid]);
-    if (cur.rowCount && !cur.rows[0].stripe_subscription_id) return reply(res, 409, { error: 'Ya tienes una suscripción activa', plan: cur.rows[0].plan_id });
-    const live = await pool.query("SELECT 1 FROM cryapp_stripe_subscriptions WHERE user_id=$1 AND status IN ('active','trialing','past_due') AND NOT cancel_at_period_end LIMIT 1", [uid]);
-    if (live.rowCount) return reply(res, 409, { error: 'Ya tienes una suscripción Stripe activa' });
+    // Preservar suscripciones manuales vigentes (el mes gratis sí puede reemplazarse por un plan de pago).
+    const cur = await pool.query('SELECT plan_id,ends_at,stripe_subscription_id,is_trial FROM cryapp_user_subscriptions WHERE user_id=$1 AND ends_at>now()', [uid]);
+    if (cur.rowCount && !cur.rows[0].stripe_subscription_id && !cur.rows[0].is_trial) return reply(res, 409, { error: 'Ya tienes una suscripción activa', plan: cur.rows[0].plan_id });
+    if (await liveSub(pool, uid)) return reply(res, 409, { error: 'Ya tienes una suscripción Stripe activa; usa cambio de plan' });
 
     let cust = (await pool.query('SELECT stripe_customer_id FROM cryapp_stripe_customers WHERE user_id=$1', [uid])).rows[0]?.stripe_customer_id;
     if (!cust) {
@@ -79,7 +89,7 @@ module.exports = function createStripe(pool, identify, opts = {}) {
     const s = await api('POST', '/v1/checkout/sessions', {
       mode: 'subscription', customer: cust, client_reference_id: uid,
       'line_items[0][price]': price, 'line_items[0][quantity]': '1',
-      'metadata[user_id]': uid, 'subscription_data[metadata][user_id]': uid,
+      'metadata[user_id]': uid, 'subscription_data[metadata][user_id]': uid, 'subscription_data[metadata][tier]': tier,
       success_url: base + '/?checkout=success', cancel_url: base + '/?checkout=cancel'
     });
     return reply(res, 200, { ok: true, url: s.url, id: s.id });
@@ -107,14 +117,14 @@ module.exports = function createStripe(pool, identify, opts = {}) {
       [sub.id, uid, typeof sub.customer === 'string' ? sub.customer : sub.customer?.id || null, priceId, plan, sub.status, endsAt, !!sub.cancel_at_period_end, eventCreated]);
     if (sub.customer && typeof sub.customer === 'string') await c.query('INSERT INTO cryapp_stripe_customers(user_id,stripe_customer_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [uid, sub.customer]);
 
-    const row = await c.query('SELECT plan_id,ends_at,stripe_subscription_id FROM cryapp_user_subscriptions WHERE user_id=$1 FOR UPDATE', [uid]);
+    const row = await c.query('SELECT plan_id,ends_at,stripe_subscription_id,is_trial FROM cryapp_user_subscriptions WHERE user_id=$1 FOR UPDATE', [uid]);
     const cur = row.rows[0];
     const stripeOwned = cur && cur.stripe_subscription_id === sub.id;
-    const manualActive = cur && !cur.stripe_subscription_id && new Date(cur.ends_at) > new Date();
+    const manualActive = cur && !cur.stripe_subscription_id && !cur.is_trial && new Date(cur.ends_at) > new Date();
     if (ACTIVE.has(sub.status) && endsAt) {
       if (manualActive) return 'suscripción manual vigente conservada';
-      if (!cur) await c.query("INSERT INTO cryapp_user_subscriptions(user_id,plan_id,starts_at,ends_at,stripe_subscription_id) VALUES($1,'pro',now(),$2,$3)", [uid, endsAt, sub.id]);
-      else await c.query("UPDATE cryapp_user_subscriptions SET plan_id='pro',ends_at=$2,stripe_subscription_id=$3,starts_at=CASE WHEN ends_at>now() AND stripe_subscription_id=$3 THEN starts_at ELSE now() END WHERE user_id=$1", [uid, endsAt, sub.id]);
+      if (!cur) await c.query("INSERT INTO cryapp_user_subscriptions(user_id,plan_id,starts_at,ends_at,stripe_subscription_id,is_trial) VALUES($1,$4,now(),$2,$3,false)", [uid, endsAt, sub.id, plan]);
+      else await c.query("UPDATE cryapp_user_subscriptions SET plan_id=$4,ends_at=$2,stripe_subscription_id=$3,is_trial=false,starts_at=CASE WHEN ends_at>now() AND stripe_subscription_id=$3 THEN starts_at ELSE now() END WHERE user_id=$1", [uid, endsAt, sub.id, plan]);
       return 'activada';
     }
     // canceled / unpaid / incomplete_expired: solo acorta filas que originó esta suscripción Stripe.
@@ -144,6 +154,51 @@ module.exports = function createStripe(pool, identify, opts = {}) {
       }
       default: return 'ignorado';
     }
+  }
+
+  // Cambio de plan / cancelación / reanudación sobre la suscripción Stripe existente del usuario.
+  async function mutateSubscription(req, res, kind) {
+    const uid = await identify(req);
+    const data = await readJson(req);
+    if (!data) return reply(res, 400, { error: 'Solicitud inválida' });
+    await init();
+    const row = await liveSub(pool, uid);
+    if (!row) return reply(res, 404, { error: 'No tienes una suscripción Stripe activa' });
+    const cur = await api('GET', '/v1/subscriptions/' + encodeURIComponent(row.stripe_subscription_id));
+    if (cur.metadata?.user_id !== uid) return reply(res, 403, { error: 'Suscripción no pertenece a tu cuenta' });
+    let form;
+    if (kind === 'change') {
+      const price = priceFor(data.tier, data.interval);
+      if (!price) return reply(res, 400, { error: 'tier o interval inválido' });
+      if (cur.items?.data?.[0]?.price?.id === price) return reply(res, 409, { error: 'Ya estás en ese plan' });
+      form = { 'items[0][id]': cur.items.data[0].id, 'items[0][price]': price, proration_behavior: 'create_prorations', cancel_at_period_end: 'false' };
+    } else form = { cancel_at_period_end: kind === 'cancel' ? 'true' : 'false' };
+    const updated = await api('POST', '/v1/subscriptions/' + encodeURIComponent(cur.id), form);
+    const c = await pool.connect();
+    try { await c.query('BEGIN'); const outcome = await applySubscription(c, updated, Math.floor(Date.now() / 1000)); await c.query('COMMIT'); return reply(res, 200, { ok: true, outcome }); }
+    catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  }
+
+  async function status(req, res) {
+    const uid = await identify(req);
+    await init();
+    const m = (await pool.query("SELECT s.plan_id,s.ends_at,s.is_trial,s.stripe_subscription_id FROM cryapp_user_subscriptions s JOIN cryapp_subscription_plans p ON p.id=s.plan_id WHERE s.user_id=$1 AND s.ends_at>now() AND p.active=TRUE", [uid])).rows[0];
+    const sub = await liveSub(pool, uid);
+    return reply(res, 200, { ok: true, plan: m?.plan_id || 'free', endsAt: m?.ends_at || null,
+      source: !m ? 'none' : m.is_trial ? 'trial' : m.stripe_subscription_id ? 'stripe' : 'manual',
+      cancelAtPeriodEnd: !!sub?.cancel_at_period_end, stripeStatus: sub?.status || null });
+  }
+
+  async function adminOverview(req, res) {
+    const uid = await identify(req);
+    if (!(await pool.query('SELECT 1 FROM cryapp_admin_roles WHERE user_id=$1', [uid])).rowCount) return reply(res, 403, { error: 'Solo administradores' });
+    await init();
+    const [byPlan, trials, bySt, recent] = await Promise.all([
+      pool.query("SELECT plan_id, count(*)::int n FROM cryapp_user_subscriptions WHERE ends_at>now() GROUP BY plan_id ORDER BY plan_id"),
+      pool.query("SELECT count(*) FILTER (WHERE ends_at>now())::int activos, count(*) FILTER (WHERE ends_at<=now())::int vencidos FROM cryapp_user_subscriptions WHERE is_trial"),
+      pool.query("SELECT status, count(*)::int n FROM cryapp_stripe_subscriptions GROUP BY status ORDER BY status"),
+      pool.query("SELECT u.correo, s.plan_id, s.status, s.current_period_end, s.cancel_at_period_end FROM cryapp_stripe_subscriptions s JOIN usuarios u ON u.id=s.user_id ORDER BY s.updated_at DESC LIMIT 50")]);
+    return reply(res, 200, { ok: true, activePlans: byPlan.rows, trials: trials.rows[0], stripeStatuses: bySt.rows, recent: recent.rows });
   }
 
   async function webhook(req, res) {
@@ -179,6 +234,11 @@ module.exports = function createStripe(pool, identify, opts = {}) {
     try {
       if (path === '/api/stripe/webhook') return await webhook(req, res);
       if (path === '/api/stripe/checkout' && req.method === 'POST') return await checkout(req, res);
+      if (path === '/api/stripe/change-plan' && req.method === 'POST') return await mutateSubscription(req, res, 'change');
+      if (path === '/api/stripe/cancel' && req.method === 'POST') return await mutateSubscription(req, res, 'cancel');
+      if (path === '/api/stripe/resume' && req.method === 'POST') return await mutateSubscription(req, res, 'resume');
+      if (path === '/api/stripe/status' && req.method === 'GET') return await status(req, res);
+      if (path === '/api/stripe/admin/overview' && req.method === 'GET') return await adminOverview(req, res);
       return reply(res, 404, { error: 'Ruta no encontrada' });
     } catch (e) {
       if (/Sesión|jwt|token|Cuenta desactivada/i.test(e.message)) return reply(res, 401, { error: 'Sesión inválida o cuenta desactivada' });

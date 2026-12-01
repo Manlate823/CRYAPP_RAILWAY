@@ -121,6 +121,7 @@ async function startServer() {
       ADD COLUMN IF NOT EXISTS criadero TEXT,
       ADD COLUMN IF NOT EXISTS tipo_cresta TEXT,
       ADD COLUMN IF NOT EXISTS color_patas TEXT`);
+    await stripe.init().catch(e => console.error('Esquema Stripe pendiente (se reintenta bajo demanda):', e.message));
     server.listen(process.env.PORT || 3000, '0.0.0.0', () => {
       console.log('CryApp API iniciada');
     });
