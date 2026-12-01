@@ -112,7 +112,7 @@ module.exports = function createStripe(pool, identify, opts = {}) {
     if (prev.rowCount && Number(prev.rows[0].last_event_created) > eventCreated) return 'evento antiguo';
     await c.query(`INSERT INTO cryapp_stripe_subscriptions(stripe_subscription_id,user_id,stripe_customer_id,price_id,plan_id,status,current_period_end,cancel_at_period_end,last_event_created)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
-      ON CONFLICT (stripe_subscription_id) DO UPDATE SET status=EXCLUDED.status,price_id=EXCLUDED.price_id,current_period_end=EXCLUDED.current_period_end,
+      ON CONFLICT (stripe_subscription_id) DO UPDATE SET status=EXCLUDED.status,price_id=EXCLUDED.price_id,plan_id=EXCLUDED.plan_id,current_period_end=EXCLUDED.current_period_end,
         cancel_at_period_end=EXCLUDED.cancel_at_period_end,stripe_customer_id=EXCLUDED.stripe_customer_id,last_event_created=EXCLUDED.last_event_created,updated_at=now()`,
       [sub.id, uid, typeof sub.customer === 'string' ? sub.customer : sub.customer?.id || null, priceId, plan, sub.status, endsAt, !!sub.cancel_at_period_end, eventCreated]);
     if (sub.customer && typeof sub.customer === 'string') await c.query('INSERT INTO cryapp_stripe_customers(user_id,stripe_customer_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [uid, sub.customer]);
