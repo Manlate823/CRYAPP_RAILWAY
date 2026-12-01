@@ -5,7 +5,8 @@
   "description": "API de CryApp en TrueNAS",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
