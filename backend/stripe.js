@@ -89,6 +89,10 @@ module.exports = function createStripe(pool, identify, opts = {}) {
   async function applySubscription(c, sub, eventCreated) {
     const uid = sub.metadata?.user_id;
     if (!/^[0-9a-f-]{36}$/i.test(uid || '')) return 'sin user_id';
+    if (sub.livemode === true && env.STRIPE_ALLOW_LIVE !== '1') return 'live rechazado';
+    const custId = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id || null;
+    const known = await c.query('SELECT stripe_customer_id FROM cryapp_stripe_customers WHERE user_id=$1', [uid]);
+    if (known.rowCount && custId && known.rows[0].stripe_customer_id !== custId) return 'cliente no coincide';
     const priceId = sub.items?.data?.[0]?.price?.id;
     const plan = planForPrice(priceId);
     if (!plan) return 'precio desconocido';
@@ -132,7 +136,8 @@ module.exports = function createStripe(pool, identify, opts = {}) {
         if (o.mode !== 'subscription' || !o.subscription) return 'ignorado';
         return applySubscription(c, await api('GET', '/v1/subscriptions/' + encodeURIComponent(typeof o.subscription === 'string' ? o.subscription : o.subscription.id)), ev.created);
       case 'invoice.paid':
-      case 'invoice.payment_succeeded': {
+      case 'invoice.payment_succeeded':
+      case 'invoice.payment_failed': {
         const sid = o.subscription || o.parent?.subscription_details?.subscription;
         if (!sid) return 'ignorado';
         return applySubscription(c, await api('GET', '/v1/subscriptions/' + encodeURIComponent(sid)), ev.created);
@@ -152,6 +157,7 @@ module.exports = function createStripe(pool, identify, opts = {}) {
     try { ev = JSON.parse(raw.toString('utf8')); } catch { return reply(res, 400, { error: 'JSON inválido' }); }
     if (!ev?.id || !ev.type || ev.object !== 'event') return reply(res, 400, { error: 'Evento inválido' }); // rechaza thin events
     if (!ev.data?.object) return reply(res, 400, { error: 'Se requiere payload snapshot' });
+    if (ev.livemode === true && env.STRIPE_ALLOW_LIVE !== '1') return reply(res, 400, { error: 'Eventos live no permitidos (solo modo test)' });
     const c = await pool.connect();
     try {
       await init();

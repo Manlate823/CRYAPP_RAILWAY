@@ -112,5 +112,24 @@ else test('stripe integration', async t => {
     assert.equal(r.status, 500);
     assert.equal((await pool.query("SELECT 1 FROM cryapp_stripe_events WHERE event_id='evt_10'")).rowCount, 0);
   });
+  await t.test('pago fallido: past_due conserva el periodo pagado, no extiende', async () => {
+    const end = now + 20 * 86400; subs.sub_5 = sub('sub_5', U3, 'active', end);
+    await hook(evt('evt_11', 'customer.subscription.created', subs.sub_5, now));
+    const before = await row(U3);
+    subs.sub_5 = sub('sub_5', U3, 'past_due', end + 30 * 86400);
+    const r = await (await hook(evt('evt_12', 'invoice.payment_failed', { subscription: 'sub_5' }, now + 5))).json();
+    assert.equal(r.outcome, 'sin cambios');
+    assert.equal(+(await row(U3)).ends_at, +before.ends_at);
+    assert.equal((await pool.query("SELECT status FROM cryapp_stripe_subscriptions WHERE stripe_subscription_id='sub_5'")).rows[0].status, 'past_due');
+    subs.sub_5 = sub('sub_5', U3, 'unpaid', end);
+    await hook(evt('evt_13', 'customer.subscription.updated', subs.sub_5, now + 6));
+    assert.ok(new Date((await row(U3)).ends_at) <= new Date());
+  });
+  await t.test('rechaza eventos live y clientes que no coinciden', async () => {
+    const live = evt('evt_14', 'customer.subscription.created', sub('sub_6', U1, 'active', now + 9999)); live.livemode = true;
+    assert.equal((await hook(live)).status, 400);
+    const s7 = sub('sub_7', U1, 'active', now + 99999999, { customer: 'cus_otro' });
+    assert.equal((await (await hook(evt('evt_15', 'customer.subscription.created', s7))).json()).outcome, 'cliente no coincide');
+  });
   server.close(); await pool.end();
 });
