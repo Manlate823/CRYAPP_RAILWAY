@@ -663,3 +663,51 @@ button:not(:disabled):active{transform:scale(.985)}
 .bird-bulk-head h3{margin:0 0 6px}.bird-bulk-head p{margin:0;max-width:680px}.bird-bulk-fields{justify-content:flex-start;margin:14px 0}.bird-bulk-fields .field{min-width:min(280px,100%);flex:1}.bird-bulk-fields .field>span{display:block;font-weight:600;margin-bottom:6px}
 #birdBulkStatus{margin:8px 0}.bird-bulk-table-wrap{max-width:100%;overflow:auto;margin:10px 0}.bird-bulk-table{border-collapse:collapse;width:100%;font-size:.9rem}.bird-bulk-table th,.bird-bulk-table td{padding:8px;border-bottom:1px solid var(--border,rgba(127,127,127,.18));text-align:left;white-space:nowrap}.bird-bulk-errors{color:#b3261e;padding-left:22px}
 @media(max-width:640px){.bird-bulk-head{align-items:stretch}.bird-bulk-head button{width:100%}.bird-bulk-fields{display:block}.bird-bulk-fields .field{margin:12px 0}}
+
+/* CryApp UI — botones píldora selectivos (primarios rojo→dorado, secundarios grafito con borde dorado tenue).
+   Solo estilos: sin movimiento de layout (hover/active no desplazan contenido) y sin tocar inputs ni el ojo del password. */
+:root{--pill-red:#a8161d;--pill-red2:#c4262e;--pill-gold:#c9962c;--pill-gold-soft:#f0c66b;--pill-glow:0 6px 18px rgba(168,22,29,.32),0 0 14px rgba(214,165,58,.16)}
+/* Primarios */
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link),#resetRequestBtn,#resetConfirmBtn,
+.hero-actions>button:not(.secondary):not(.danger),
+.bird-save-btn,.publish-btn,.connect-primary,#newBird,#newListing,#addEvent,#cryUnlock,#importBirdsBtn,
+.cry-paywall>button:not(.secondary),.cry-plan-card button:not(.secondary),
+#content form:not(#msgForm):not(.cryai-form) button:not([type=button]):not(.secondary):not(.danger):not(.link){
+  border-radius:999px;border:1px solid rgba(240,198,107,.5);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);
+  background:linear-gradient(110deg,var(--pill-red) 0%,var(--pill-red2) 52%,var(--pill-gold) 100%)!important;
+  box-shadow:var(--pill-glow),inset 0 1px rgba(255,255,255,.18);
+  transform:none;transition:filter .18s ease,box-shadow .18s ease,border-color .18s ease}
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link),.bird-save-btn,.publish-btn{padding-inline:24px}
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link):hover,#resetRequestBtn:hover,#resetConfirmBtn:hover,
+.hero-actions>button:not(.secondary):not(.danger):hover,
+.bird-save-btn:hover,.publish-btn:hover,.connect-primary:hover,#newBird:hover,#newListing:hover,#addEvent:hover,#cryUnlock:hover,#importBirdsBtn:hover,
+.cry-paywall>button:not(.secondary):hover,.cry-plan-card button:not(.secondary):hover,
+#content form:not(#msgForm):not(.cryai-form) button:not([type=button]):not(.secondary):not(.danger):not(.link):hover{
+  transform:none;filter:brightness(1.1) saturate(1.05);border-color:rgba(246,214,139,.85);
+  box-shadow:0 8px 24px rgba(196,38,46,.4),0 0 20px rgba(240,198,107,.28),inset 0 1px rgba(255,255,255,.22)}
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link):active,#resetRequestBtn:active,#resetConfirmBtn:active,
+.hero-actions>button:not(.secondary):not(.danger):active,
+.bird-save-btn:active,.publish-btn:active,.connect-primary:active,#newBird:active,#newListing:active,#addEvent:active,#cryUnlock:active,#importBirdsBtn:active,
+.cry-paywall>button:not(.secondary):active,.cry-plan-card button:not(.secondary):active,
+#content form:not(#msgForm):not(.cryai-form) button:not([type=button]):not(.secondary):not(.danger):not(.link):active{
+  transform:scale(.985);filter:brightness(.94);box-shadow:0 2px 8px rgba(168,22,29,.35),inset 0 2px 5px rgba(0,0,0,.3)}
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link):focus-visible,#resetRequestBtn:focus-visible,#resetConfirmBtn:focus-visible,
+.hero-actions>button:focus-visible,.bird-save-btn:focus-visible,.publish-btn:focus-visible,.connect-primary:focus-visible,
+#newBird:focus-visible,#newListing:focus-visible,#addEvent:focus-visible,#cryUnlock:focus-visible,#importBirdsBtn:focus-visible,
+.cry-paywall>button:focus-visible,.cry-plan-card button:focus-visible,.hero-actions .secondary:focus-visible,.toolbar .secondary:focus-visible,.quick-actions .secondary:focus-visible{
+  outline:2px solid #f6d68b!important;outline-offset:3px;box-shadow:0 0 0 5px rgba(214,165,58,.22),var(--pill-glow)}
+/* Secundarios */
+.hero-actions .secondary,.toolbar .secondary,.quick-actions .secondary{
+  border-radius:999px;padding-inline:20px;color:#f1deb0;
+  background:linear-gradient(145deg,#1b2027,#11151a)!important;border:1px solid rgba(214,165,58,.3)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.04);transform:none;transition:border-color .18s ease,box-shadow .18s ease,color .18s ease,background-color .18s ease}
+.hero-actions .secondary:hover,.toolbar .secondary:hover,.quick-actions .secondary:hover{
+  transform:none;filter:none;color:#fff;border-color:rgba(240,198,107,.65)!important;box-shadow:0 0 14px rgba(214,165,58,.16),inset 0 1px rgba(255,255,255,.06)}
+.hero-actions .secondary:active,.toolbar .secondary:active,.quick-actions .secondary:active{transform:scale(.985);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+/* Deshabilitado */
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link):disabled,#resetRequestBtn:disabled,#resetConfirmBtn:disabled,
+.hero-actions>button:disabled,.bird-save-btn:disabled,.publish-btn:disabled,.connect-primary:disabled,#importBirdsBtn:disabled,
+.cry-paywall>button:disabled,.cry-plan-card button:disabled,.hero-actions .secondary:disabled,.toolbar .secondary:disabled,.quick-actions .secondary:disabled,
+#content form:not(#msgForm):not(.cryai-form) button:disabled{
+  opacity:.5;cursor:not-allowed;filter:grayscale(.55)!important;box-shadow:none!important;transform:none!important;text-shadow:none}
+@media(prefers-reduced-motion:reduce){:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link),.hero-actions button,.bird-save-btn,.publish-btn,.connect-primary,.cry-plan-card button,.toolbar .secondary,.quick-actions .secondary{transition:none}}
