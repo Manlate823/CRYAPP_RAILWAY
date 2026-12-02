@@ -23,13 +23,15 @@ function signedRequest(method,key,body,contentType){
   const cfg=storageConfig();
   if(!cfg)return null;
   const target=new URL(cfg.endpoint);
-  while(target.pathname.endsWith('/'))target.pathname=target.pathname.slice(0,-1);
+  // Do not assign '' back to target.pathname: for https URLs the setter normalizes it to '/',
+  // which made the former `while(endsWith('/'))` loop spin forever (blocking the whole process).
+  const basePath=target.pathname.replace(/\/+$/,'');
   const keyPath=String(key).split('/').map(encodeSegment).join('/');
   if(cfg.urlStyle==='path'){
-    target.pathname=[target.pathname,encodeSegment(cfg.bucket),keyPath].filter(Boolean).join('/');
+    target.pathname=[basePath,encodeSegment(cfg.bucket),keyPath].filter(Boolean).join('/');
   }else{
     target.hostname=cfg.bucket+'.'+target.hostname;
-    target.pathname=[target.pathname,keyPath].filter(Boolean).join('/');
+    target.pathname=[basePath,keyPath].filter(Boolean).join('/');
   }
   target.search='';
   const now=new Date();
@@ -55,7 +57,7 @@ function signedRequest(method,key,body,contentType){
 async function objectRequest(method,key,body,contentType){
   const signed=signedRequest(method,key,body,contentType);
   if(!signed)return null;
-  return fetch(signed.target,{method,headers:signed.headers,body:method==='GET'||method==='DELETE'?undefined:body});
+  return fetch(signed.target,{method,headers:signed.headers,signal:AbortSignal.timeout(15000),body:method==='GET'||method==='DELETE'?undefined:body});
 }
 async function savePhoto(filename,bytes,mimeType){
   if(storageConfig()){
@@ -96,4 +98,4 @@ async function deletePhoto(filename){
   const folder=process.env.CRYAPP_UPLOAD_DIR||'/data/cryapp-uploads';
   await fs.unlink(path.join(folder,filename));
 }
-module.exports={savePhoto,readPhoto,deletePhoto};
+module.exports={savePhoto,readPhoto,deletePhoto,_signedRequest:signedRequest};
