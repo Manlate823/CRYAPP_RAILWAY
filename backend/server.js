@@ -36,8 +36,8 @@ const server = http.createServer(async (req, res) => {
     let uid;
     try { uid = await subscriptions.identify(req); }
     catch { res.writeHead(401); return res.end(JSON.stringify({error:'Sesión inválida o cuenta desactivada'})); }
-    const moduleName = path.startsWith('/api/modules/') ? path.split('/')[3] : '';
-    const requiredPlan = moduleName === 'stats' ? 'premium' : moduleName ? 'pro' : 'free';
+    const moduleName = path.startsWith('/api/modules/') ? path.split('/').filter(Boolean)[2] : '';
+    const requiredPlan = moduleName === 'stats' ? 'premium' : path.startsWith('/api/modules/') ? 'pro' : 'free';
     if (requiredPlan !== 'free') {
       try {
         const sub = await subscriptions.membership(uid);
