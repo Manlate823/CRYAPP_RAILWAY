@@ -663,3 +663,10 @@ button:not(:disabled):active{transform:scale(.985)}
 .bird-bulk-head h3{margin:0 0 6px}.bird-bulk-head p{margin:0;max-width:680px}.bird-bulk-fields{justify-content:flex-start;margin:14px 0}.bird-bulk-fields .field{min-width:min(280px,100%);flex:1}.bird-bulk-fields .field>span{display:block;font-weight:600;margin-bottom:6px}
 #birdBulkStatus{margin:8px 0}.bird-bulk-table-wrap{max-width:100%;overflow:auto;margin:10px 0}.bird-bulk-table{border-collapse:collapse;width:100%;font-size:.9rem}.bird-bulk-table th,.bird-bulk-table td{padding:8px;border-bottom:1px solid var(--border,rgba(127,127,127,.18));text-align:left;white-space:nowrap}.bird-bulk-errors{color:#b3261e;padding-left:22px}
 @media(max-width:640px){.bird-bulk-head{align-items:stretch}.bird-bulk-head button{width:100%}.bird-bulk-fields{display:block}.bird-bulk-fields .field{margin:12px 0}}
+
+/* Controles accesibles para mostrar u ocultar contraseñas */
+.cry-password-wrap{position:relative;width:100%;display:block}
+.cry-password-wrap input{width:100%;padding-right:54px!important}
+.cry-password-wrap .cry-password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:40px!important;height:40px;min-width:40px;padding:7px;margin:0;display:grid;place-items:center;background:transparent!important;border:0!important;border-radius:9px;color:#858a93;box-shadow:none!important;z-index:3}
+.cry-password-wrap .cry-password-toggle:hover,.cry-password-wrap .cry-password-toggle:focus-visible{color:#e3c35a;background:rgba(227,195,90,.1)!important;outline:2px solid rgba(227,195,90,.55);outline-offset:1px}
+.cry-password-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
