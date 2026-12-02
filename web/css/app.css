@@ -815,3 +815,8 @@ button:not(:disabled):active{transform:scale(.985)}
 .cry-landing .btn.btn-primary:focus-visible,.cry-landing .btn.btn-secondary:focus-visible{outline:2px solid #f6d68b;outline-offset:3px;box-shadow:0 0 0 5px rgba(214,165,58,.22),var(--pill-glow)}
 .cry-landing .btn.btn-primary:disabled,.cry-landing .btn.btn-secondary:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.55);box-shadow:none;transform:none;text-shadow:none}
 @media(prefers-reduced-motion:reduce){.cry-landing .btn.btn-primary,.cry-landing .btn.btn-secondary{transition:none}.cry-landing .btn.btn-primary:active,.cry-landing .btn.btn-secondary:active{transform:none}}
+/* Login: jerarquía del lema (Hecho por galleros para galleros) */
+#loginIntro{margin:6px 0 20px}
+#auth.cry-auth-redesign .auth-card #loginIntro .cry-auth-slogan{margin:10px auto 0;max-width:15em;font-size:clamp(25px,7.4vw,34px);line-height:1.12;font-weight:900;letter-spacing:-.6px;text-wrap:balance;background:linear-gradient(100deg,#f6d68b 0%,#e7b75f 45%,#e0463f 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#e7b75f;text-shadow:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
+#auth.cry-auth-redesign .auth-card #loginIntro .cry-auth-slogan:after{content:"";display:block;width:56px;height:3px;border-radius:3px;margin:12px auto 0;background:linear-gradient(90deg,#b3222f,#d9b544);-webkit-text-fill-color:initial}
+#auth.cry-auth-redesign .auth-card #loginIntro .cry-auth-sub{margin:12px auto 0;font-size:14px;line-height:1.45;font-weight:500;color:#c5c7ca;text-shadow:0 1px 6px rgba(0,0,0,.6)}
