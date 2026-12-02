@@ -19,19 +19,20 @@ function signedRequest(method,key,body,contentType){
   const cfg=storageConfig();
   if(!cfg)return null;
   const target=new URL(cfg.endpoint);
-  const basePath=target.pathname.replace(/\\/+$/,'');
+  while(target.pathname.endsWith('/'))target.pathname=target.pathname.slice(0,-1);
   const keyPath=String(key).split('/').map(encodeSegment).join('/');
-  target.pathname=[basePath,encodeSegment(cfg.bucket),keyPath].filter(Boolean).join('/');
+  target.pathname=[target.pathname,encodeSegment(cfg.bucket),keyPath].filter(Boolean).join('/');
   target.search='';
   const now=new Date();
-  const amzDate=now.toISOString().replace(/[:-]|\\.\\d{3}/g,'');
+  const amzDate=now.toISOString().slice(0,19).replaceAll('-','').replaceAll(':','')+'Z';
   const dateStamp=amzDate.slice(0,8);
   const payloadHash=sha256(body||Buffer.alloc(0));
-  const canonicalHeaders='host:'+target.host+'\\n'+'x-amz-content-sha256:'+payloadHash+'\\n'+'x-amz-date:'+amzDate+'\\n';
+  const nl=String.fromCharCode(10);
+  const canonicalHeaders=['host:'+target.host,'x-amz-content-sha256:'+payloadHash,'x-amz-date:'+amzDate].join(nl)+nl;
   const signedHeaders='host;x-amz-content-sha256;x-amz-date';
-  const canonicalRequest=[method,target.pathname,'',canonicalHeaders,signedHeaders,payloadHash].join('\\n');
+  const canonicalRequest=[method,target.pathname,'',canonicalHeaders,signedHeaders,payloadHash].join(nl);
   const scope=dateStamp+'/'+cfg.region+'/s3/aws4_request';
-  const stringToSign=['AWS4-HMAC-SHA256',amzDate,scope,sha256(canonicalRequest)].join('\\n');
+  const stringToSign=['AWS4-HMAC-SHA256',amzDate,scope,sha256(canonicalRequest)].join(nl);
   const kDate=hmac('AWS4'+cfg.secretKey,dateStamp);
   const kRegion=hmac(kDate,cfg.region);
   const kService=hmac(kRegion,'s3');
@@ -40,7 +41,7 @@ function signedRequest(method,key,body,contentType){
   const headers={'x-amz-date':amzDate,'x-amz-content-sha256':payloadHash,
     Authorization:'AWS4-HMAC-SHA256 Credential='+cfg.accessKey+'/'+scope+', SignedHeaders='+signedHeaders+', Signature='+signature};
   if(contentType)headers['Content-Type']=contentType;
-  return {target,headers,cfg};
+  return {target,headers};
 }
 async function objectRequest(method,key,body,contentType){
   const signed=signedRequest(method,key,body,contentType);
@@ -60,8 +61,7 @@ async function savePhoto(filename,bytes,mimeType){
 }
 async function readPhoto(filename){
   if(storageConfig()){
-    const keys=[filename,'photos/'+filename,'ejemplares/'+filename];
-    for(const key of keys){
+    for(const key of [filename,'photos/'+filename,'ejemplares/'+filename]){
       const response=await objectRequest('GET',key);
       if(response?.status===404)continue;
       if(!response?.ok)throw Error('Almacenamiento de fotos respondió HTTP '+(response?.status||'sin respuesta'));
