@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const fs = require('node:fs/promises');
 const pathModule = require('node:path');
 const { randomUUID } = require('node:crypto');
+const photoStorage = require('./photoStorage');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_BODY_BYTES = 4_000_000; // Solo fotos; solicitudes normales limitadas abajo.
@@ -187,15 +188,12 @@ module.exports = function createEjemplares(pool) {
         const png=ext==='png' && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
         const webp=ext==='webp' && bytes.toString('ascii',0,4)==='RIFF' && bytes.toString('ascii',8,12)==='WEBP';
         if (!(jpeg||png||webp)) return reply(res,400,{error:'Contenido de imagen no valido'});
-        const folder = process.env.CRYAPP_UPLOAD_DIR || '/data/cryapp-uploads';
-        await fs.mkdir(folder,{recursive:true});
         const filename=randomUUID()+'.'+ext;
-        const file=pathModule.join(folder,filename);
-        await fs.writeFile(file,bytes,{flag:'wx',mode:0o644});
         const photoUrl='/api/fotos/'+filename;
+        await photoStorage.savePhoto(filename,bytes,photo.mimeType);
         try {
           await pool.query('UPDATE ejemplares SET foto=$1 WHERE id=$2 AND usuario_id=$3',[photoUrl,parts[2],usuarioId]);
-        } catch(err) {await fs.unlink(file).catch(()=>{});throw err;}
+        } catch(err) {await photoStorage.deletePhoto(filename).catch(()=>{});throw err;}
         return reply(res,200,{status:'ok',photoSaved:true,photoUrl});
       }
       if (req.method === 'GET') {

@@ -1,5 +1,6 @@
 const createModules = require('./modules');
 const createEjemplares = require('./ejemplares');
+const photoStorage = require('./photoStorage');
 const createAuth = require('./auth');
 const createSubscriptions = require('./subscriptions');
 const createStripe = require('./stripe');
@@ -65,17 +66,19 @@ const server = http.createServer(async (req, res) => {
 
 
 
-  // Fotos de ejemplares: nombres aleatorios, sin listar carpetas ni aceptar rutas arbitrarias.
-  if (req.method === 'GET' && /^\/api\/fotos\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path)) {
-    const root = process.env.CRYAPP_UPLOAD_DIR || '/data/cryapp-uploads';
-    const file = pathModule.join(root, path.slice('/api/fotos/'.length));
+    // Fotos de ejemplares almacenadas en Railway Object Storage (con compatibilidad local).
+  if (req.method === 'GET' && /^\\/api\\/fotos\\/[0-9a-f-]{36}\\.(jpg|png|webp)$/.test(path)) {
+    const filename=path.slice('/api/fotos/'.length);
     try {
-      const stat = await fs.promises.stat(file);
-      if (!stat.isFile()) throw new Error('No es archivo');
-      const type = file.endsWith('.png') ? 'image/png' : file.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
-      res.writeHead(200, {'Content-Type': type, 'Content-Length': stat.size, 'Cache-Control':'public, max-age=86400', 'X-Content-Type-Options':'nosniff'});
-      return fs.createReadStream(file).pipe(res);
-    } catch {res.writeHead(404); return res.end(JSON.stringify({error:'Foto no encontrada'}));}
+      const photo=await photoStorage.readPhoto(filename);
+      if (!photo) {res.writeHead(404);return res.end(JSON.stringify({error:'Foto no encontrada'}));}
+      const type=photo.contentType|| (filename.endsWith('.png')?'image/png':filename.endsWith('.webp')?'image/webp':'image/jpeg');
+      res.writeHead(200,{'Content-Type':type,'Content-Length':photo.body.length,'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'});
+      return res.end(photo.body);
+    } catch(error) {
+      console.error('No se pudo leer una foto:',error.message);
+      res.writeHead(503);return res.end(JSON.stringify({error:'Foto temporalmente no disponible'}));
+    }
   }
 
   if (path.startsWith('/api/modules/')) return await modules(req,res);
