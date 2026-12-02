@@ -2,6 +2,7 @@ const createModules = require('./modules');
 const createEjemplares = require('./ejemplares');
 const createAuth = require('./auth');
 const createSubscriptions = require('./subscriptions');
+const createStripe = require('./stripe');
 const http = require('node:http');
 const fs = require('node:fs');
 const pathModule = require('node:path');
@@ -22,11 +23,13 @@ const auth = createAuth(pool);
 const ejemplares = createEjemplares(pool);
 const modules = createModules(pool);
 const subscriptions = createSubscriptions(pool);
+const stripe = createStripe(pool, subscriptions.identify);
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
   const path = new URL(req.url, 'http://localhost').pathname;
+  if (path.startsWith('/api/stripe/')) return stripe.handler(req,res);
   if (path.startsWith('/api/subscriptions/')) return subscriptions.handler(req,res);
   // Restricción real en el servidor: el plan GRATIS no accede a datos de módulos.
   // Los administradores deben usar la API administrativa separada.
@@ -118,6 +121,7 @@ async function startServer() {
       ADD COLUMN IF NOT EXISTS criadero TEXT,
       ADD COLUMN IF NOT EXISTS tipo_cresta TEXT,
       ADD COLUMN IF NOT EXISTS color_patas TEXT`);
+    await stripe.init().catch(e => console.error('Esquema Stripe pendiente (se reintenta bajo demanda):', e.message));
     server.listen(process.env.PORT || 3000, '0.0.0.0', () => {
       console.log('CryApp API iniciada');
     });
