@@ -59,15 +59,18 @@ async function tnRequest(path,method='GET',body,options={}){
  const headers={'Accept':'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
  if(session?.token)headers.Authorization='Bearer '+session.token;
- let res,controller=null,timer=null;
- const request={method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'};
- if(Number(options.timeoutMs)>0){controller=new AbortController();request.signal=controller.signal;timer=setTimeout(()=>controller.abort(),Number(options.timeoutMs))}
- try{res=await fetch(path,request);}
- catch(e){
-   if(controller?.signal.aborted)throw Error('La API no respondió en 20 segundos. El servidor está tardando; inténtalo nuevamente.');
+ const timeoutMs=Number(options.timeoutMs)>0?Number(options.timeoutMs):15000;
+ const controller=new AbortController();
+ const request={method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:controller.signal};
+ let res,j;
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+   res=await fetch(path,request);
+   j=await res.json().catch(()=>({}));
+ }catch(e){
+   if(controller.signal.aborted)throw Error(`La API no respondió en ${Math.ceil(timeoutMs/1000)} segundos. Comprueba tu conexión e inténtalo de nuevo.`);
    throw Error('No se pudo conectar con la API. Comprueba la conexión al servidor.');
- }finally{if(timer)clearTimeout(timer)}
- const j=await res.json().catch(()=>({}));
+ }finally{clearTimeout(timer)}
  if(!res.ok)throw Error(j.error||j.message||('Error HTTP '+res.status));
  return j;
 }
