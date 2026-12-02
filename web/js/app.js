@@ -661,7 +661,31 @@ async function crySubscriptionsPage(){
 
 function externalModule(r,n){let msg=r==='ai'?'CryAI necesita una clave/API de OpenAI configurada en el servidor.':r==='messages'?'El chat en tiempo real necesita Firebase/servicio realtime para entrega, leído, multimedia y push.':'Las suscripciones necesitan conectar la pasarela de pago que elijas.';contentEl.innerHTML=`<div class="panel"><h3>${esc(n)}</h3><p>${msg}</p><span class="badge warn">Integración externa pendiente</span></div>`}
 function openPhoto(src){let m=document.getElementById('photoModal');if(!m){m=document.createElement('div');m.id='photoModal';m.className='photo-modal';m.innerHTML='<button class="photo-close" aria-label="Cerrar">×</button><img alt="Fotografía completa del ejemplar">';document.body.appendChild(m);m.onclick=e=>{if(e.target===m||e.target.classList.contains('photo-close'))m.classList.remove('show')}}m.querySelector('img').src=src;m.classList.add('show')}
-loginForm.onsubmit=async e=>{e.preventDefault();try{let x=await api('auth.login',{email:email.value,password:password.value});session={token:x.token,user:x.user};localStorage.setItem('cryapp_truenas_session',JSON.stringify(session));enter()}catch(x){authStatus.textContent=x.message}};
+loginForm.onsubmit=async e=>{
+ e.preventDefault();
+ const emailInput=document.getElementById('email');
+ const passwordInput=document.getElementById('password');
+ const submit=loginForm.querySelector('button[type="submit"],button:not([type])');
+ const address=(emailInput?.value||'').trim();
+ const secret=passwordInput?.value||'';
+ if(!address||!secret){authStatus.textContent='Escribe tu correo y contraseña.';return}
+ if(submit){submit.disabled=true;submit.textContent='Verificando…'}
+ authStatus.textContent='Comprobando tus datos…';
+ try{
+   const result=await api('auth.login',{email:address,password:secret});
+   session={token:result.token,user:result.user};
+   localStorage.setItem('cryapp_truenas_session',JSON.stringify(session));
+   authStatus.textContent='Acceso correcto. Abriendo CryApp…';
+   await enter();
+ }catch(error){
+   console.error('No se pudo iniciar sesión:',error);
+   auth.classList.remove('hidden');
+   app.classList.add('hidden');
+   authStatus.textContent=error?.message||'No se pudo iniciar sesión. Revisa tus datos e inténtalo de nuevo.';
+ }finally{
+   if(submit){submit.disabled=false;submit.textContent='Iniciar sesión'}
+ }
+};
 function cryShowLogin(){registerForm.classList.add('hidden');loginForm.classList.remove('hidden');['loginIntro','showForgot','showRegister','authSeparator','cry-auth-features'].forEach(id=>document.getElementById(id)?.classList.remove('hidden'));document.getElementById('registerBack')?.classList.add('hidden');authStatus.textContent=''}function cryShowRegistration(){loginForm.classList.add('hidden');['loginIntro','showForgot','showRegister','authSeparator','cry-auth-features'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));registerForm.classList.remove('hidden');document.getElementById('registerBack')?.classList.remove('hidden');authStatus.textContent='';regEmail.focus()}showRegister.onclick=cryShowRegistration;document.getElementById('registerBack').onclick=cryShowLogin;registerForm.onsubmit=async e=>{e.preventDefault();const email=regEmail.value.trim(),password=regPassword.value,name=regName.value.trim();if(name.length<2){authStatus.textContent='Escribe tu nombre o criadero (mínimo 2 caracteres).';return}if(password.length<12||password.length>72){authStatus.textContent='La contraseña debe tener entre 12 y 72 caracteres.';return}const btn=registerForm.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;authStatus.textContent='Creando tu cuenta…';try{await api('auth.register',{email,password,name});cryShowLogin();authStatus.textContent='Cuenta creada. Iniciando sesión…';try{const login=await api('auth.login',{email,password});session={token:login.token,user:login.user};localStorage.setItem('cryapp_truenas_session',JSON.stringify(session));regPassword.value='';document.getElementById('password').value='';authStatus.textContent='';toast('Bienvenido a CryApp');await enter()}catch(loginError){document.getElementById('email').value=email;regPassword.value='';authStatus.textContent='La cuenta fue creada, pero no se pudo iniciar sesión automáticamente: '+loginError.message+'. Intenta iniciar sesión manualmente.'}}catch(x){authStatus.textContent=x.message}finally{if(btn)btn.disabled=false}};
 logout.onclick=async()=>{try{await api('auth.logout')}catch{}localStorage.removeItem('cryapp_truenas_session');location.reload()};boot();
 
