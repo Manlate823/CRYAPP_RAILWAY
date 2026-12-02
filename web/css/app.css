@@ -668,7 +668,7 @@ button:not(:disabled):active{transform:scale(.985)}
    Solo estilos: sin movimiento de layout (hover/active no desplazan contenido) y sin tocar inputs ni el ojo del password. */
 :root{--pill-red:#a8161d;--pill-red2:#c4262e;--pill-gold:#c9962c;--pill-gold-soft:#f0c66b;--pill-glow:0 6px 18px rgba(168,22,29,.32),0 0 14px rgba(214,165,58,.16)}
 /* Primarios */
-#loginForm button,#registerForm button,#resetRequestBtn,#resetConfirmBtn,
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link),#resetRequestBtn,#resetConfirmBtn,
 .hero-actions>button:not(.secondary):not(.danger),
 .bird-save-btn,.publish-btn,.connect-primary,#newBird,#newListing,#addEvent,#cryUnlock,#importBirdsBtn,
 .cry-paywall>button:not(.secondary),.cry-plan-card button:not(.secondary),
@@ -677,21 +677,21 @@ button:not(:disabled):active{transform:scale(.985)}
   background:linear-gradient(110deg,var(--pill-red) 0%,var(--pill-red2) 52%,var(--pill-gold) 100%)!important;
   box-shadow:var(--pill-glow),inset 0 1px rgba(255,255,255,.18);
   transform:none;transition:filter .18s ease,box-shadow .18s ease,border-color .18s ease}
-#loginForm button,#registerForm button,.bird-save-btn,.publish-btn{padding-inline:24px}
-#loginForm button:hover,#registerForm button:hover,#resetRequestBtn:hover,#resetConfirmBtn:hover,
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link),.bird-save-btn,.publish-btn{padding-inline:24px}
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link):hover,#resetRequestBtn:hover,#resetConfirmBtn:hover,
 .hero-actions>button:not(.secondary):not(.danger):hover,
 .bird-save-btn:hover,.publish-btn:hover,.connect-primary:hover,#newBird:hover,#newListing:hover,#addEvent:hover,#cryUnlock:hover,#importBirdsBtn:hover,
 .cry-paywall>button:not(.secondary):hover,.cry-plan-card button:not(.secondary):hover,
 #content form:not(#msgForm):not(.cryai-form) button:not([type=button]):not(.secondary):not(.danger):not(.link):hover{
   transform:none;filter:brightness(1.1) saturate(1.05);border-color:rgba(246,214,139,.85);
   box-shadow:0 8px 24px rgba(196,38,46,.4),0 0 20px rgba(240,198,107,.28),inset 0 1px rgba(255,255,255,.22)}
-#loginForm button:active,#registerForm button:active,#resetRequestBtn:active,#resetConfirmBtn:active,
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link):active,#resetRequestBtn:active,#resetConfirmBtn:active,
 .hero-actions>button:not(.secondary):not(.danger):active,
 .bird-save-btn:active,.publish-btn:active,.connect-primary:active,#newBird:active,#newListing:active,#addEvent:active,#cryUnlock:active,#importBirdsBtn:active,
 .cry-paywall>button:not(.secondary):active,.cry-plan-card button:not(.secondary):active,
 #content form:not(#msgForm):not(.cryai-form) button:not([type=button]):not(.secondary):not(.danger):not(.link):active{
   transform:scale(.985);filter:brightness(.94);box-shadow:0 2px 8px rgba(168,22,29,.35),inset 0 2px 5px rgba(0,0,0,.3)}
-#loginForm button:focus-visible,#registerForm button:focus-visible,#resetRequestBtn:focus-visible,#resetConfirmBtn:focus-visible,
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link):focus-visible,#resetRequestBtn:focus-visible,#resetConfirmBtn:focus-visible,
 .hero-actions>button:focus-visible,.bird-save-btn:focus-visible,.publish-btn:focus-visible,.connect-primary:focus-visible,
 #newBird:focus-visible,#newListing:focus-visible,#addEvent:focus-visible,#cryUnlock:focus-visible,#importBirdsBtn:focus-visible,
 .cry-paywall>button:focus-visible,.cry-plan-card button:focus-visible,.hero-actions .secondary:focus-visible,.toolbar .secondary:focus-visible,.quick-actions .secondary:focus-visible{
@@ -705,9 +705,9 @@ button:not(:disabled):active{transform:scale(.985)}
   transform:none;filter:none;color:#fff;border-color:rgba(240,198,107,.65)!important;box-shadow:0 0 14px rgba(214,165,58,.16),inset 0 1px rgba(255,255,255,.06)}
 .hero-actions .secondary:active,.toolbar .secondary:active,.quick-actions .secondary:active{transform:scale(.985);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
 /* Deshabilitado */
-#loginForm button:disabled,#registerForm button:disabled,#resetRequestBtn:disabled,#resetConfirmBtn:disabled,
+:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link):disabled,#resetRequestBtn:disabled,#resetConfirmBtn:disabled,
 .hero-actions>button:disabled,.bird-save-btn:disabled,.publish-btn:disabled,.connect-primary:disabled,#importBirdsBtn:disabled,
 .cry-paywall>button:disabled,.cry-plan-card button:disabled,.hero-actions .secondary:disabled,.toolbar .secondary:disabled,.quick-actions .secondary:disabled,
 #content form:not(#msgForm):not(.cryai-form) button:disabled{
   opacity:.5;cursor:not-allowed;filter:grayscale(.55)!important;box-shadow:none!important;transform:none!important;text-shadow:none}
-@media(prefers-reduced-motion:reduce){#loginForm button,#registerForm button,.hero-actions button,.bird-save-btn,.publish-btn,.connect-primary,.cry-plan-card button,.toolbar .secondary{transition:none}}
+@media(prefers-reduced-motion:reduce){:is(#loginForm,#registerForm)>button:is(:not([type]),[type=submit]):not(.link),.hero-actions button,.bird-save-btn,.publish-btn,.connect-primary,.cry-plan-card button,.toolbar .secondary,.quick-actions .secondary{transition:none}}
