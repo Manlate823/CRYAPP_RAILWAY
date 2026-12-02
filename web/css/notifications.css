@@ -1,0 +1,25 @@
+@media screen{
+#notificationCenter{position:fixed;top:85px;right:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 110px);display:flex;flex-direction:column;z-index:10010;background:#15181e;color:#f4f4f4;border:1px solid #6c5031;border-radius:18px;box-shadow:0 20px 70px #0009;overflow:hidden}
+#notificationCenter .notification-head{padding:18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}
+#notificationCenter .notification-head small{display:block;color:#b7bdc9;margin-top:5px}
+#notificationCenter button{font:inherit;cursor:pointer;min-height:40px;border-radius:8px}
+#notificationCenter button:focus-visible{outline:2px solid #e8bd69;outline-offset:-3px}
+#notificationCenter .cry-notice-toolbar{padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;border-bottom:1px solid #ffffff12}
+#notificationCenter .cry-notice-toolbar button{padding:8px 10px;background:#222730;color:#cbd0da;font-size:12px;box-shadow:none}
+#notificationCenter [data-notice-filter][aria-pressed=true]{background:#54212a;color:#ffe3a5}
+#notificationCenter button:disabled{opacity:.5;cursor:default}
+#notificationCenter .notification-list{overflow-y:auto;min-height:90px;overscroll-behavior:contain}
+#notificationCenter .notification-item{display:flex;width:100%;text-align:left;gap:12px;padding:16px;border:0;border-bottom:1px solid #ffffff0c;border-radius:0;background:transparent;color:inherit;box-shadow:none}
+#notificationCenter .notification-item:hover{background:#242a33}
+#notificationCenter .notification-item.is-unread{box-shadow:inset 3px 0 #d6a53a;background:#211b1e}
+#notificationCenter .notification-item>span{font-size:22px;flex:0 0 30px}
+#notificationCenter .notification-item>div{min-width:0}
+#notificationCenter .notification-item b{font-size:14px;display:block;line-height:1.4}
+#notificationCenter .notification-item small{display:block;color:#bec3ce;font-size:13px;line-height:1.5;margin:5px 0;overflow-wrap:anywhere}
+#notificationCenter time{display:block;font-size:11px;color:#c7ac77;font-weight:400}
+#notificationCenter .cry-notice-foot{font-size:11px;color:#a6adba;padding:10px 16px;margin:0;border-top:1px solid #ffffff12}
+#notificationCenter .cry-notice-error{padding:12px;color:#ffcfba;font-size:13px}
+.cry-notice-target{outline:2px solid #d6a53a;outline-offset:-2px;background:#4d3520!important}
+@media(max-width:650px){#notificationCenter{top:12px;right:12px;max-height:calc(100dvh - 105px)}}
+}
+@media print{#notificationCenter{display:none!important}}
