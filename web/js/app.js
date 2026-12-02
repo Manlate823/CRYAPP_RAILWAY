@@ -80,6 +80,8 @@ async function api(action,data={}){
  case 'subscriptions.plans':return await tnRequest('/api/subscriptions/plans');
  case 'subscriptions.requests':return await tnRequest('/api/subscriptions/requests');
  case 'subscriptions.request':return await tnRequest('/api/subscriptions/requests','POST',data);
+ case 'auth.reset.request':return await tnRequest('/api/auth/reset/request','POST',{correo:data.email},{timeoutMs:20000});
+ case 'auth.reset.confirm':return await tnRequest('/api/auth/reset/confirm','POST',{correo:data.email,codigo:data.code,password:data.newPassword},{timeoutMs:20000});
  case 'auth.login':{
    const x=await tnRequest('/api/auth/login','POST',{correo:data.email,password:data.password},{timeoutMs:20000});
    if(!x.token)throw Error('La API no devolvió token');
