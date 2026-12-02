@@ -31,15 +31,28 @@ const server = http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   if (path.startsWith('/api/stripe/')) return stripe.handler(req,res);
   if (path.startsWith('/api/subscriptions/')) return subscriptions.handler(req,res);
-  // Restricción real en el servidor: el plan GRATIS no accede a datos de módulos.
-  // Los administradores deben usar la API administrativa separada.
+  // Access is checked on the server for every authenticated module request.
   if (path.startsWith('/api/modules/') || path === '/api/ejemplares' || path.startsWith('/api/ejemplares/')) {
-    try {
-      const uid=await subscriptions.identify(req);
-      const sub=await subscriptions.membership(uid);
-      if (!sub) {res.writeHead(403);return res.end(JSON.stringify({error:'Necesitas una suscripción PRO o PREMIUM activa',code:'PLAN_REQUIRED',requiredPlan:'pro'}));}
-      if (path.startsWith('/api/modules/stats') && sub.plan_id!=='premium') {res.writeHead(403);return res.end(JSON.stringify({error:'Disponible solo en PREMIUM',code:'PLAN_REQUIRED',requiredPlan:'premium'}));}
-    } catch(e) {res.writeHead(401);return res.end(JSON.stringify({error:'Sesión inválida o cuenta desactivada'}));}
+    let uid;
+    try { uid = await subscriptions.identify(req); }
+    catch { res.writeHead(401); return res.end(JSON.stringify({error:'Sesión inválida o cuenta desactivada'})); }
+    const moduleName = path.startsWith('/api/modules/') ? path.split('/')[3] : '';
+    const requiredPlan = moduleName === 'stats' ? 'premium' : moduleName ? 'pro' : 'free';
+    if (requiredPlan !== 'free') {
+      try {
+        const sub = await subscriptions.membership(uid);
+        const plan = sub?.plan_id || 'free';
+        const allowed = plan === 'premium' || (requiredPlan === 'pro' && plan === 'pro');
+        if (!allowed) {
+          res.writeHead(403);
+          return res.end(JSON.stringify({error:requiredPlan === 'premium' ? 'Disponible solo en Premium' : 'Necesitas Intermedio o Premium',code:'PLAN_REQUIRED',requiredPlan}));
+        }
+      } catch (e) {
+        console.error('Error verificando permisos:', e.message);
+        res.writeHead(503);
+        return res.end(JSON.stringify({error:'No se pudieron verificar los permisos'}));
+      }
+    }
   }
   if (path.startsWith('/api/auth/')) {
     const handled = await auth(req, res);
