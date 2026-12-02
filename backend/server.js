@@ -4,6 +4,7 @@ const photoStorage = require('./photoStorage');
 const createAuth = require('./auth');
 const createSubscriptions = require('./subscriptions');
 const createStripe = require('./stripe');
+const createAi = require('./ai');
 const http = require('node:http');
 const fs = require('node:fs');
 const pathModule = require('node:path');
@@ -25,6 +26,7 @@ const ejemplares = createEjemplares(pool);
 const modules = createModules(pool);
 const subscriptions = createSubscriptions(pool);
 const stripe = createStripe(pool, subscriptions.identify);
+const ai = createAi();
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -33,12 +35,14 @@ const server = http.createServer(async (req, res) => {
   if (path.startsWith('/api/stripe/')) return stripe.handler(req,res);
   if (path.startsWith('/api/subscriptions/')) return subscriptions.handler(req,res);
   // Access is checked on the server for every authenticated module request.
-  if (path.startsWith('/api/modules/') || path === '/api/ejemplares' || path.startsWith('/api/ejemplares/')) {
+  if (path.startsWith('/api/modules/') || path === '/api/ai/ask' || path === '/api/ejemplares' || path.startsWith('/api/ejemplares/')) {
     let uid;
     try { uid = await subscriptions.identify(req); }
     catch { res.writeHead(401); return res.end(JSON.stringify({error:'Sesión inválida o cuenta desactivada'})); }
     const moduleName = path.startsWith('/api/modules/') ? path.split('/').filter(Boolean)[2] : '';
-    const requiredPlan = moduleName === 'stats' ? 'premium' : path.startsWith('/api/modules/') ? 'pro' : 'free';
+    req.userId = uid;
+    // CryAI exige Premium, igual que la ruta 'ai' del frontend.
+    const requiredPlan = path === '/api/ai/ask' ? 'premium' : moduleName === 'stats' ? 'premium' : path.startsWith('/api/modules/') ? 'pro' : 'free';
     if (requiredPlan !== 'free') {
       try {
         const sub = await subscriptions.membership(uid);
@@ -80,6 +84,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(503);return res.end(JSON.stringify({error:'Foto temporalmente no disponible'}));
     }
   }
+
+  if (path === '/api/ai/ask') return await ai.handler(req, res);
 
   if (path.startsWith('/api/modules/')) return await modules(req,res);
 
