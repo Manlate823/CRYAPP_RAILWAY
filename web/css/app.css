@@ -730,7 +730,7 @@ button:not(:disabled):active{transform:scale(.985)}
   #app .user-button .avatar{display:block!important;width:38px!important;height:38px!important;flex:0 0 38px!important;object-fit:cover}
   #content{min-width:0!important;padding:12px 0!important}
   #content .panel,#content .card,#content .bird-card,#content .market-card{max-width:100%;min-width:0}
-  #content img{max-width:100%;height:auto}
+  #content img{max-width:100%}
   #content .toolbar{flex-wrap:wrap;gap:8px}
   #content .formgrid{grid-template-columns:minmax(0,1fr)!important}
   #content input,#content select,#content textarea{max-width:100%;min-height:44px}
