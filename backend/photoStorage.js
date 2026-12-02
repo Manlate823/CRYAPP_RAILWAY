@@ -10,7 +10,11 @@ function storageConfig(){
   const accessKey=process.env.S3_ACCESS_KEY_ID;
   const secretKey=process.env.S3_SECRET_ACCESS_KEY;
   if(!endpoint||!bucket||!accessKey||!secretKey)return null;
-  return {endpoint,bucket,accessKey,secretKey,region:process.env.S3_REGION||'us-east-1'};
+  return {
+    endpoint,bucket,accessKey,secretKey,
+    region:process.env.S3_REGION||'auto',
+    urlStyle:(process.env.S3_URL_STYLE||'virtual').toLowerCase()
+  };
 }
 function sha256(value){return crypto.createHash('sha256').update(value).digest('hex')}
 function hmac(key,value,encoding){return crypto.createHmac('sha256',key).update(value).digest(encoding)}
@@ -21,7 +25,12 @@ function signedRequest(method,key,body,contentType){
   const target=new URL(cfg.endpoint);
   while(target.pathname.endsWith('/'))target.pathname=target.pathname.slice(0,-1);
   const keyPath=String(key).split('/').map(encodeSegment).join('/');
-  target.pathname=[target.pathname,encodeSegment(cfg.bucket),keyPath].filter(Boolean).join('/');
+  if(cfg.urlStyle==='path'){
+    target.pathname=[target.pathname,encodeSegment(cfg.bucket),keyPath].filter(Boolean).join('/');
+  }else{
+    target.hostname=cfg.bucket+'.'+target.hostname;
+    target.pathname=[target.pathname,keyPath].filter(Boolean).join('/');
+  }
   target.search='';
   const now=new Date();
   const amzDate=now.toISOString().slice(0,19).replaceAll('-','').replaceAll(':','')+'Z';
