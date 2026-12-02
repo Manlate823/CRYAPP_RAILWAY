@@ -1,10 +1,103 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('node:crypto');
 
 function createAuth(pool) {
+  let resetSchemaPromise;
+  const ensureResetSchema=()=>resetSchemaPromise||(resetSchemaPromise=pool.query("CREATE TABLE IF NOT EXISTS cryapp_password_reset_tokens (id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,code_hash text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),expires_at timestamptz NOT NULL,attempts smallint NOT NULL DEFAULT 0,used_at timestamptz); CREATE INDEX IF NOT EXISTS cryapp_password_reset_tokens_recent ON cryapp_password_reset_tokens(user_id,created_at DESC)").catch(e=>{resetSchemaPromise=null;throw e}));
+  const resetAttempts=new Map();
+  const resetCodeHash=(userId,tokenId,code)=>crypto.createHmac('sha256',String(process.env.JWT_SECRET||'')).update(userId+':'+tokenId+':'+code).digest('hex');
+  const genericResetReply={ok:true,message:'Si el correo está registrado, recibirás un código de verificación.'};
+  const resetKey=(email,ip)=>crypto.createHash('sha256').update(email+'\\0'+ip).digest('hex');
+  const allowResetRequest=key=>{const now=Date.now();let item=resetAttempts.get(key);if(!item||now-item.startedAt>=15*60*1000)item={startedAt:now,count:0};if(item.count>=5){resetAttempts.set(key,item);return false;}item.count++;resetAttempts.set(key,item);if(resetAttempts.size>10000)for(const [k,v] of resetAttempts)if(now-v.startedAt>=15*60*1000)resetAttempts.delete(k);return true;};
   return async function auth(req, res) {
     const path = new URL(req.url, 'http://localhost').pathname;
     const reply=(code,payload)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});return res.end(JSON.stringify(payload));};
+
+    if (req.method === 'POST' && path === '/api/auth/reset/request') {
+      try {
+        let raw='';
+        for await (const chunk of req) { raw+=chunk; if(Buffer.byteLength(raw,'utf8')>8192)return reply(413,{error:'Solicitud demasiado grande'}); }
+        const data=JSON.parse(raw||'{}');
+        const correo=String(data.correo||'').trim().toLowerCase();
+        if(correo.length>255||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))return reply(400,{error:'Escribe un correo electrónico válido'});
+        const apiKey=process.env.RESEND_API_KEY,from=process.env.RESEND_FROM_EMAIL;
+        if(!apiKey||!from)return reply(503,{error:'La recuperación por correo aún no está configurada'});
+        const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'').split(',')[0].trim().slice(0,100);
+        if(!allowResetRequest(resetKey(correo,ip)))return reply(200,genericResetReply);
+        const user=await pool.query('SELECT id FROM usuarios WHERE correo=$1 AND activo=TRUE',[correo]);
+        if(!user.rowCount)return reply(200,genericResetReply);
+        await ensureResetSchema();
+        const recent=await pool.query("SELECT count(*)::int AS n FROM cryapp_password_reset_tokens WHERE user_id=$1 AND created_at>now()-interval '15 minutes'",[user.rows[0].id]);
+        if(Number(recent.rows[0].n)>=3)return reply(200,genericResetReply);
+        await pool.query("UPDATE cryapp_password_reset_tokens SET used_at=COALESCE(used_at,now()) WHERE user_id=$1 AND used_at IS NULL",[user.rows[0].id]);
+        const tokenId=crypto.randomUUID(),code=String(crypto.randomInt(0,1000000)).padStart(6,'0');
+        await pool.query("INSERT INTO cryapp_password_reset_tokens(id,user_id,code_hash,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')",[tokenId,user.rows[0].id,resetCodeHash(user.rows[0].id,tokenId,code)]);
+        const html="<div style='font-family:Arial,sans-serif;color:#171717'><h2>Código de recuperación CryApp</h2><p>Usa este código para cambiar tu contraseña:</p><p style='font-size:30px;font-weight:700;letter-spacing:8px'>"+code+"</p><p>El código vence en 10 minutos. Si no solicitaste este cambio, ignora este correo.</p></div>";
+        let response;
+        try {
+          response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({from,to:[correo],subject:'Código para recuperar tu contraseña de CryApp',html,text:'Tu código de recuperación de CryApp es '+code+'. Vence en 10 minutos. Si no solicitaste este cambio, ignora este correo.'})});
+        } catch { response=null; }
+        if(!response||!response.ok) {
+          await pool.query('UPDATE cryapp_password_reset_tokens SET used_at=now() WHERE id=$1',[tokenId]).catch(()=>{});
+          console.error('No se pudo enviar el correo de recuperación',response?response.status:'network');
+          return reply(503,{error:'No se pudo enviar el correo. Inténtalo de nuevo más tarde.'});
+        }
+        return reply(200,genericResetReply);
+      } catch(e) {
+        console.error('Error solicitando recuperación de contraseña:',e.code||'UNKNOWN');
+        return reply(500,{error:'No se pudo procesar la solicitud'});
+      }
+    }
+
+    if (req.method === 'POST' && path === '/api/auth/reset/confirm') {
+      let raw='',data,correo,code,password;
+      try {
+        for await (const chunk of req) { raw+=chunk; if(Buffer.byteLength(raw,'utf8')>8192)return reply(413,{error:'Solicitud demasiado grande'}); }
+        data=JSON.parse(raw||'{}');
+        correo=String(data.correo||'').trim().toLowerCase();
+        code=String(data.codigo||'').trim();
+        password=data.password;
+        if(correo.length>255||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)||!/^\d{6}$/.test(code)||typeof password!=='string'||password.length<12||password.length>72)
+          return reply(400,{error:'Escribe el código de 6 dígitos y una contraseña de 12 a 72 caracteres'});
+        if(!process.env.JWT_SECRET)return reply(503,{error:'La recuperación no está disponible temporalmente'});
+        await ensureResetSchema();
+      } catch(e) {
+        if(e.status===413)return reply(413,{error:'Solicitud demasiado grande'});
+        return reply(400,{error:'Solicitud inválida'});
+      }
+      const c=await pool.connect();
+      try {
+        await c.query('BEGIN');
+        const user=await c.query('SELECT id FROM usuarios WHERE correo=$1 AND activo=TRUE FOR UPDATE',[correo]);
+        if(!user.rowCount){await c.query('COMMIT');return reply(400,{error:'Código inválido o vencido'});}
+        const token=await c.query("SELECT id,code_hash,expires_at,attempts FROM cryapp_password_reset_tokens WHERE user_id=$1 AND used_at IS NULL ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[user.rows[0].id]);
+        if(!token.rowCount){await c.query('COMMIT');return reply(400,{error:'Código inválido o vencido'});}
+        const row=token.rows[0];
+        if(new Date(row.expires_at).getTime()<=Date.now()||Number(row.attempts)>=5){
+          await c.query('UPDATE cryapp_password_reset_tokens SET used_at=now() WHERE id=$1',[row.id]);
+          await c.query('COMMIT');
+          return reply(400,{error:'Código inválido o vencido'});
+        }
+        const expected=Buffer.from(resetCodeHash(user.rows[0].id,row.id,code),'hex'),stored=Buffer.from(String(row.code_hash),'hex');
+        const matches=expected.length===stored.length&&crypto.timingSafeEqual(expected,stored);
+        if(!matches){
+          const next=Number(row.attempts)+1;
+          await c.query('UPDATE cryapp_password_reset_tokens SET attempts=$1,used_at=CASE WHEN $1>=5 THEN now() ELSE used_at END WHERE id=$2',[next,row.id]);
+          await c.query('COMMIT');
+          return reply(400,{error:'Código inválido o vencido'});
+        }
+        const hash=await bcrypt.hash(password,12);
+        await c.query('UPDATE usuarios SET password_hash=$1 WHERE id=$2',[hash,user.rows[0].id]);
+        await c.query('UPDATE cryapp_password_reset_tokens SET used_at=COALESCE(used_at,now()) WHERE user_id=$1 AND used_at IS NULL',[user.rows[0].id]);
+        await c.query('COMMIT');
+        return reply(200,{ok:true,message:'Contraseña actualizada. Ya puedes iniciar sesión.'});
+      } catch(e) {
+        await c.query('ROLLBACK').catch(()=>{});
+        console.error('Error confirmando recuperación de contraseña:',e.code||'UNKNOWN');
+        return reply(500,{error:'No se pudo actualizar la contraseña'});
+      } finally { c.release(); }
+    }
 
     if (req.method === 'POST' && path === '/api/auth/register') {
       try {
