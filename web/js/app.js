@@ -55,12 +55,18 @@ function tnPhotoUrl(value){
 }
 function tnBird(b){return {birdId:b.id,plate:b.codigo||'',name:b.nombre||'',sex:(b.sexo||'').toLowerCase()==='hembra'?'Gallina':'Gallo',breed:b.raza||'',plumage:b.color||'',plateColor:b.color_placa||'',farm:b.criadero||'',comb:b.tipo_cresta||'',legColor:b.color_patas||'',birthDate:b.fecha_nacimiento||'',photoUrl:tnPhotoUrl(b.foto),fatherId:b.padre_id||'',motherId:b.madre_id||'',crossNumber:b.numero_cruce||'',status:b.estado||'activo',notes:b.observaciones||'',createdAt:b.fecha_registro||'',updatedAt:b.fecha_registro||''}}
 function tnUser(u){if(!u)return {};return {userId:u.id||u.userId,name:u.nombre||u.name||'',email:u.correo||u.email||'',role:u.rol||u.role||'usuario',farmName:u.criadero??u.farmName??'',phone:u.telefono??u.phone??'',photoUrl:u.foto||u.photoUrl||''}}
-async function tnRequest(path,method='GET',body){
+async function tnRequest(path,method='GET',body,options={}){
  const headers={'Accept':'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
  if(session?.token)headers.Authorization='Bearer '+session.token;
- let res;
- try{res=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});}catch(e){throw Error('No se pudo conectar con la API de TrueNAS. Comprueba el proxy /api.');}
+ let res,controller=null,timer=null;
+ const request={method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'};
+ if(Number(options.timeoutMs)>0){controller=new AbortController();request.signal=controller.signal;timer=setTimeout(()=>controller.abort(),Number(options.timeoutMs))}
+ try{res=await fetch(path,request);}
+ catch(e){
+   if(controller?.signal.aborted)throw Error('La API no respondió en 20 segundos. El servidor está tardando; inténtalo nuevamente.');
+   throw Error('No se pudo conectar con la API. Comprueba la conexión al servidor.');
+ }finally{if(timer)clearTimeout(timer)}
  const j=await res.json().catch(()=>({}));
  if(!res.ok)throw Error(j.error||j.message||('Error HTTP '+res.status));
  return j;
@@ -72,7 +78,7 @@ async function api(action,data={}){
  case 'subscriptions.requests':return await tnRequest('/api/subscriptions/requests');
  case 'subscriptions.request':return await tnRequest('/api/subscriptions/requests','POST',data);
  case 'auth.login':{
-   const x=await tnRequest('/api/auth/login','POST',{correo:data.email,password:data.password});
+   const x=await tnRequest('/api/auth/login','POST',{correo:data.email,password:data.password},{timeoutMs:20000});
    if(!x.token)throw Error('La API no devolvió token');
    return {ok:true,token:x.token,user:tnUser(x.user||x.usuario)};
  }
