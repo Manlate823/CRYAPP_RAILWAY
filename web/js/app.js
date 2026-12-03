@@ -238,8 +238,39 @@ async function dashboard(){
     const max=Math.max(1,...months.map(x=>x.birds+x.events));
     monthlyNode.innerHTML=`<div class="cry31-legend"><span><i class="cry31-dot birds"></i>Ejemplares</span><span><i class="cry31-dot events"></i>Eventos</span></div><div class="cry31-chart">${months.map(x=>`<div class="cry31-month"><div class="cry31-bars" title="${x.birds} ejemplares y ${x.events} eventos"><span class="cry31-bird-bar" style="height:${Math.max(x.birds?6:0,x.birds/max*100)}%"></span><span class="cry31-event-bar" style="height:${Math.max(x.events?6:0,x.events/max*100)}%"></span></div><b>${esc(x.label)}</b><small>${x.birds+x.events}</small></div>`).join('')}</div><p class="cry31-chart-foot">Se muestran registros con fecha disponible. Los meses sin registros aparecen en cero.</p>`;
   }
-  const featured=birdsList.filter(Boolean).slice(0,3);
-  $('arenaCards').innerHTML=featured.length?featured.map(b=>`<article class="arena-card"><div class="arena-photo"><img loading="lazy" decoding="async" src="${esc(b?.photoUrl||'assets/CryApp_Logo_transparente.png')}" alt="${esc(b?.name||'Ejemplar')}"></div><div><span class="arena-sex">${esc(b?.sex||'Ejemplar')}</span><h4>${esc(b?.name||b?.plate||'Sin nombre')}</h4><small>${esc(b?.plate?'Placa '+b.plate:'CryApp Arena')}</small></div></article>`).join(''):'<div class="empty">Registra ejemplares para verlos destacados aquí.</div>';
+
+  const featured=birdsList.filter(Boolean);
+  const arena=$('arenaCards');
+  if(arena && featured.length){
+    const style=document.createElement('style');
+    style.textContent=`
+      #arenaCards{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px}
+      #arenaCards .arena-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:12px;content-visibility:visible}
+      #arenaCards .arena-photo{width:100%;height:clamp(190px,20vw,330px);border-radius:14px;overflow:hidden}
+      #arenaCards .arena-photo img{width:100%;height:100%;object-fit:contain}
+      #arenaCards .arena-card h4{font-size:18px;overflow-wrap:anywhere}
+      #arenaCards .arena-card{animation:cryArenaReveal .45s ease both}
+      @keyframes cryArenaReveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+      #arenaCards .arena-controls{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+      @media(max-width:1200px){#arenaCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+      @media(max-width:760px){#arenaCards{grid-template-columns:minmax(0,1fr)!important}}
+      @media(prefers-reduced-motion:reduce){#arenaCards .arena-card{animation:none}}
+      @media(min-width:1201px){#content>.dash-two:has(>#unused),#content>.dash-two:has(>.arena-panel){grid-template-columns:minmax(0,1fr)!important}}
+    `;
+    arena.before(style);
+    let offset=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const count=()=>Math.min(featured.length,innerWidth<=760?1:innerWidth<=1200?2:3);
+    const render=()=>{
+      const n=count(), visible=Array.from({length:n},(_,i)=>featured[(offset+i)%featured.length]);
+      arena.innerHTML=visible.map(b=>`<article class="arena-card"><div class="arena-photo"><img loading="lazy" decoding="async" src="${esc(b?.photoUrl||'assets/CryApp_Logo_transparente.png')}" alt="${esc(b?.name||'Ejemplar')}"></div><div><span class="arena-sex">${esc(b?.sex||'Ejemplar')}</span><h4>${esc(b?.name||b?.plate||'Sin nombre')}</h4><small>${esc(b?.plate?'Placa '+b.plate:'CryApp Arena')}</small></div></article>`).join('')+(featured.length>n?'<div class="arena-controls"><button type="button" class="secondary" data-arena="prev" aria-label="Anterior">‹</button><button type="button" class="secondary" data-arena="pause">'+(paused?'Reproducir':'Pausar')+'</button><button type="button" class="secondary" data-arena="next" aria-label="Siguiente">›</button></div>':'');
+    };
+    const advance=delta=>{offset=(offset+delta+featured.length)%featured.length;render()};
+    arena.addEventListener('click',e=>{const action=e.target.closest('[data-arena]')?.dataset.arena;if(action==='prev')advance(-1);if(action==='next')advance(1);if(action==='pause'){paused=!paused;e.target.closest('button').textContent=paused?'Reproducir':'Pausar'}});
+    let lastCount=count();
+    const timer=setInterval(()=>{if(!arena.isConnected){clearInterval(timer);return}if(lastCount!==count()){lastCount=count();render()}if(!paused&&!document.hidden&&!arena.matches(':hover,:focus-within')&&featured.length>count())advance(1)},5000);
+    render();
+  }else if(arena){arena.innerHTML='<div class="empty">Registra ejemplares para verlos destacados aquí.</div>';}
+
   const rec=[...birdsList.map(x=>({d:x?.updatedAt,t:'Ejemplar · '+(x?.name||x?.plate||'Registro')})),...eventsList.map(x=>({d:x?.updatedAt,t:'Evento · '+(x?.result||'Registro')}))].filter(x=>x.d).sort((a,b)=>new Date(b.d)-new Date(a.d)).slice(0,7);
   $('recentActivity').innerHTML=rec.length?rec.map(x=>`<div class="activity"><span>${esc(x.t)}</span><small>${new Date(x.d).toLocaleString('es-DO')}</small></div>`).join(''):'<div class="empty">Aún no hay actividad.</div>';
   if(failures.length){const n=$('dashNotice');n.classList.remove('hidden');n.innerHTML='<b>Dashboard cargado en modo seguro.</b> Algunas consultas del servidor no respondieron. <button id="dashRetry" class="secondary">Reintentar sincronización</button>';$('dashRetry').onclick=()=>route('dashboard')}
