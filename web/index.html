@@ -36,6 +36,13 @@
   #content:has(> .cry31-kpis) > .dash-two > .panel { min-width: 0; }
 }
 </style>
+<style id="cry-mobile-logout-20261203">
+/* 2026-12-03: mobile-only logout; desktop layout unchanged. */
+#mobileLogout{display:none!important}
+@media(max-width:700px){
+ #app #mobileLogout{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;min-height:44px;min-width:44px;width:auto;padding:6px 9px;margin:0;font-size:12px;white-space:nowrap;background:#2b1111;color:#fff;border:1px solid #8a3636;border-radius:10px}
+}
+</style>
 </head><body>
 <div id="toast"></div>
 
@@ -68,7 +75,7 @@
 <small id="authStatus"></small>
 
 </div></section>
-<div id="app" class="hidden shell"><aside><div class="brand"><img src="assets/CryApp_Logo_transparente.png"><b>CryApp</b></div><nav id="nav"></nav><button id="logout" class="logout">Cerrar sesión</button></aside><main><header><div><h2 id="title">Dashboard</h2><p id="subtitle">Centro de control de tu criadero</p></div><div class="top-actions"><button id="globalSearchBtn" class="top-search-btn" title="Buscar en CryApp">⌕ <span>Buscar</span></button><button id="densityBtn" class="density-btn" title="Cambiar densidad">▦</button><a id="androidDownload" class="android-download" href="#" title="Disponible próximamente"><span class="android-icon-wrap"><img src="assets/icons/android-download.svg" alt="Android"></span><span>Descargar app Android</span></a><button id="serverBadge" class="connection-badge" title="Ver servidor">● Comprobando servidor…</button><button id="messageBell" class="message-bell" title="Notificaciones" aria-label="Notificaciones"><span class="bell-glyph">🔔</span><span id="messageBellCount" class="message-bell-count hidden">0</span></button><button id="profileQuick" class="user user-button" title="Mi perfil"><div class="user-meta"><b id="userName"></b><span id="userEmail"></span></div><span id="userRole" class="pill"></span><img id="userAvatar" class="avatar" src="assets/CryApp_Logo_transparente.png" alt="Foto de usuario"></button></div></header><section id="content"></section></main></div>
+<div id="app" class="hidden shell"><aside><div class="brand"><img src="assets/CryApp_Logo_transparente.png"><b>CryApp</b></div><nav id="nav"></nav><button id="logout" class="logout">Cerrar sesión</button></aside><main><header><div><h2 id="title">Dashboard</h2><p id="subtitle">Centro de control de tu criadero</p></div><div class="top-actions"><button id="globalSearchBtn" class="top-search-btn" title="Buscar en CryApp">⌕ <span>Buscar</span></button><button id="densityBtn" class="density-btn" title="Cambiar densidad">▦</button><a id="androidDownload" class="android-download" href="#" title="Disponible próximamente"><span class="android-icon-wrap"><img src="assets/icons/android-download.svg" alt="Android"></span><span>Descargar app Android</span></a><button id="serverBadge" class="connection-badge" title="Ver servidor">● Comprobando servidor…</button><button id="messageBell" class="message-bell" title="Notificaciones" aria-label="Notificaciones"><span class="bell-glyph">🔔</span><span id="messageBellCount" class="message-bell-count hidden">0</span></button><button id="profileQuick" class="user user-button" title="Mi perfil"><div class="user-meta"><b id="userName"></b><span id="userEmail"></span></div><span id="userRole" class="pill"></span><img id="userAvatar" class="avatar" src="assets/CryApp_Logo_transparente.png" alt="Foto de usuario"></button><button type="button" id="mobileLogout" aria-label="Cerrar sesión" title="Cerrar sesión" onclick="document.getElementById('logout').click()">Salir</button></div></header><section id="content"></section></main></div>
 <div class="fab-wrap" id="fabWrap"><button class="fab-main" id="fabMain" aria-label="Acciones rápidas">+</button><div class="fab-menu" id="fabMenu"><button data-fab="birds">＋ Nuevo ejemplar</button><button data-fab="events">★ Registrar evento</button><button data-fab="market">◆ Publicar</button><button data-fab="reports">▤ Reporte</button></div></div>
 <script>
 (function(){
