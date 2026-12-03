@@ -25,6 +25,17 @@
 @media(max-width:600px){.cry-landing-header{height:auto;min-height:68px;flex-wrap:wrap;padding:10px 0}.cry-landing-nav{order:3;width:100%;overflow:auto;justify-content:flex-start;padding:6px 0;gap:22px}.cry-landing-nav a{white-space:nowrap;font-size:12px}.cry-landing-header>.btn{padding:10px 12px}.cry-landing-hero{grid-template-columns:1fr;padding:50px 0 40px;gap:8px}.cry-landing-hero h1{font-size:48px;letter-spacing:-2.5px}.cry-landing-hero p{font-size:15px}.cry-landing-art{min-height:300px}.cry-landing-art:before{width:270px}.cry-landing-art img{width:250px}.cry-landing-float{font-size:11px;padding:10px}.cry-landing-float.one{right:0;top:15%}.cry-landing-float.two{left:0;bottom:13%}.cry-landing-strip{font-size:11px;padding:18px 0}.cry-landing-strip span{padding:0 5px}.cry-landing-section{padding:65px 0}.cry-landing-feature-grid,.cry-landing-plan-grid{grid-template-columns:1fr}.cry-landing-plan{padding:22px}.cry-landing-download{padding:24px;display:block}.cry-landing-download .btn{margin-top:20px}.cry-landing-footer .wrap{display:block;line-height:1.8}}
 @media(prefers-reduced-motion:reduce){.cry-landing .btn{transition:none}}
 </style>
+<style id="cry-dashboard-wide-20261203">
+/* Dashboard only: use available desktop width without changing mobile layout. */
+@media (min-width: 1024px) {
+  #app main:has(> #content > .cry31-kpis) { padding-inline: 24px; }
+  #app #content:has(> .cry31-kpis) { max-width: none; width: 100%; margin-inline: 0; }
+  #content > .cry31-kpis .kpi-card { min-height: 164px; }
+  #content > .cry31-kpis .kpi-card small { font-size: 15px !important; }
+  #content:has(> .cry31-kpis) > .hero-pro h1 { font-size: clamp(34px, 3vw, 52px); }
+  #content:has(> .cry31-kpis) > .dash-two > .panel { min-width: 0; }
+}
+</style>
 </head><body>
 <div id="toast"></div>
 
