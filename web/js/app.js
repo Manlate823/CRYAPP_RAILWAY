@@ -313,14 +313,9 @@ function renderDashboardCover(birds,failed=false){
  const initial=recent.find(b=>b.photoUrl)||recent[0],logo='assets/CryApp_Logo_transparente.png';
  const picture=(bird,eager=false)=>`<img src="${esc(bird?.photoUrl||logo)}" alt="${esc(bird?.photoUrl?birdIdentity(bird):'CryApp')}" loading="${eager?'eager':'lazy'}" decoding="async" onerror="this.onerror=null;this.src='assets/CryApp_Logo_transparente.png'">`;
  function show(bird){
-  const position=bird?.photoUrl&&photoFocusPosition(bird.photoFocus);
-  image.innerHTML=picture(bird,true);
-  image.classList.toggle('cry-dash-logo',!bird?.photoUrl);
-  image.classList.toggle('cry-dash-focussed',Boolean(position));
-  if(position)image.querySelector('img').style.objectPosition=position;
-  const original=image.querySelector('img');
-  if(bird?.photoUrl)cryHeadCutout(bird).then(url=>{if(original.isConnected&&image.contains(original)){original.src=url;original.style.objectPosition='center';image.classList.add('cry-dash-cutout');}}).catch(()=>{});
-  image.classList.remove('cry-dash-cutout');
+  image.innerHTML='<img src="assets/CryApp_Logo_transparente.png" alt="Emblema decorativo CryApp" decoding="async">';
+  image.classList.remove('cry-dash-focussed','cry-dash-cutout','cry-dash-logo');
+  image.classList.add('cry-dash-fixed');
   featured.innerHTML=bird?`<span class="cry-dash-kicker">Ejemplar destacado</span><h1>${esc(bird.name||birdIdentity(bird))}</h1><p>${[bird.plate?'#'+bird.plate:'',bird.plateColor,bird.sex,bird.farm].filter(Boolean).map(esc).join(' · ')}</p><button type="button" class="secondary cry-dash-open">Ver ficha</button>`:`<h1>${esc(session?.user?.farmName||'Mi criadero')}</h1><p>${failed?'No se pudieron cargar los ejemplares.':'Registra un ejemplar para destacarlo aquí.'}</p>`;
   const open=featured.querySelector('.cry-dash-open');
   if(open)open.onclick=()=>openBirdProfile(bird);
