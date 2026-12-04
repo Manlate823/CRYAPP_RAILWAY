@@ -1,3 +1,7 @@
+# 2026-12-04 — Cinta transparente
+
+- Lema animado sin palabra CryApp, fondo ni bordes; transparencia mediante CSS.
+
 # 2026-12-04 — Cinta dinámica corporativa
 
 - Cinta animada entre bienvenida y ejemplar destacado, lema dorado, pausa al pasar el cursor y soporte de movimiento reducido.
