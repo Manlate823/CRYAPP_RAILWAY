@@ -71,7 +71,7 @@ const server = http.createServer(async (req, res) => {
 
 
     // Fotos de ejemplares almacenadas en Railway Object Storage (con compatibilidad local).
-  if (req.method === 'GET' && /^\/api\/fotos\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path)) {
+  if (req.method === 'GET' && /^\/api\/fotos\/(?:fijo\.png|[0-9a-f-]{36}\.(?:jpg|png|webp))$/.test(path)) {
     const filename=path.slice('/api/fotos/'.length);
     try {
       const photo=await photoStorage.readPhoto(filename);
