@@ -1,3 +1,6 @@
+# 2026-12-04 — Dashboard Luxury
+- Nueva distribución premium, indicadores separados, composición del plantel y próximos eventos con datos disponibles. Estilo negro, rojo y dorado. No se modificó navegación global. Pendiente validación visual.
+
 # 2026-12-04 — PNG v5
 - Exige rectángulo anatómico válido antes de segmentar y ajusta el PNG a los píxeles visibles. Si falla conserva la foto original. Sin cambios de diseño. Pendiente validación real; PNG temporal.
 
