@@ -60,3 +60,9 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web: 0dc7f4e685c9ad217ed457bd2a9be796e4828edf. Respaldo: backup/pre-panel-contactos-movil-20261203-web.
 - El selector móvil de la barra inferior se limita a la navegación principal. El panel de contactos vuelve al flujo de Mensajes y conserva su desplazamiento independiente.
 - Sintaxis y selectores validados. Prueba física en Brave Android pendiente.
+
+## 2026-12-03 — Avisos de mensajes nuevos
+- Respaldos: backup/pre-campana-mensajes-20261203-api y backup/pre-campana-mensajes-20261203-web.
+- Web (18c1bafc4610f274e44532e11cc40db3aae1ae17): campana animada, vibración compatible, aviso con remitente y vista previa, y acceso a la conversación desde la campana.
+- API: avisos por destinatario y cursor de lectura por conversación. Solo los mensajes posteriores al cambio generan avisos. Se conserva el historial.
+- Sintaxis y comportamiento del aviso comprobados en pruebas simuladas. Prueba entre dos cuentas reales pendiente.

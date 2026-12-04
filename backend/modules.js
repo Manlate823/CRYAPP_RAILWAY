@@ -8,6 +8,11 @@ module.exports=function(pool){
  const init=()=>initialized ||= (async()=>{
   await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_module_records (id uuid PRIMARY KEY, owner_id uuid NOT NULL, module text NOT NULL, payload jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now())`);
   await pool.query(`CREATE INDEX IF NOT EXISTS cryapp_module_records_lookup ON cryapp_module_records(module,created_at DESC)`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_message_reads (
+   reader_id uuid NOT NULL, peer_id uuid NOT NULL, last_at timestamptz NOT NULL, last_id uuid NOT NULL,
+   PRIMARY KEY(reader_id,peer_id)
+  )`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS cryapp_messages_recipient_date ON cryapp_module_records ((payload->>'recipientId'),created_at DESC) WHERE module='messages'`);
   await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_presence (user_id uuid PRIMARY KEY, last_seen timestamptz NOT NULL DEFAULT now())`);
   await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_breeding_crosses (id uuid PRIMARY KEY, owner_id uuid NOT NULL, numero_cruce text NOT NULL, padre_id uuid NOT NULL, madre_id uuid NOT NULL, fecha_cruce date NOT NULL, huevos integer NOT NULL DEFAULT 0 CHECK (huevos >= 0), fertiles integer NOT NULL DEFAULT 0 CHECK (fertiles >= 0), nacidos integer NOT NULL DEFAULT 0 CHECK (nacidos >= 0), fecha_registro timestamptz NOT NULL DEFAULT now(), UNIQUE(owner_id, numero_cruce))`);
   await pool.query(`CREATE INDEX IF NOT EXISTS cryapp_breeding_crosses_owner_date ON cryapp_breeding_crosses(owner_id, fecha_cruce DESC)`);
@@ -90,6 +95,22 @@ module.exports=function(pool){
     ORDER BY r.created_at DESC,r.id DESC LIMIT 100`,[uid,'2026-12-04T03:46:19.862Z']);
    return send(res,200,{ok:true,items:result.rows.map(row=>({listingId:row.id,title:row.title||'Ejemplar',publisher:row.publisher,createdAt:row.created_at}))});
   }
+  if(mod==='message_notices'&&req.method==='GET'){
+   const result=await pool.query(`
+    SELECT * FROM (
+     SELECT DISTINCT ON (m.owner_id) m.id,m.owner_id,m.created_at,
+      left(m.payload->>'text',150) AS preview,u.nombre AS sender
+     FROM cryapp_module_records m JOIN usuarios u ON u.id=m.owner_id
+     LEFT JOIN cryapp_message_reads seen ON seen.reader_id=$1::uuid AND seen.peer_id=m.owner_id
+     WHERE m.module='messages' AND m.payload->>'recipientId'=$1::uuid::text
+      AND m.owner_id<>$1::uuid AND ${activeUser} AND m.created_at >= $2::timestamptz
+      AND (seen.last_at IS NULL OR (m.created_at,m.id)>(seen.last_at,seen.last_id))
+     ORDER BY m.owner_id,m.created_at DESC,m.id DESC
+    ) latest ORDER BY created_at DESC,id DESC LIMIT 50`,[uid,'2026-12-04T04:18:33.484Z']);
+   return send(res,200,{ok:true,items:result.rows.map(row=>({
+    messageId:row.id,peerId:row.owner_id,sender:row.sender,preview:row.preview,createdAt:row.created_at
+   }))});
+  }
   if(mod==='contacts'&&req.method==='GET'){
    const r=await pool.query(`
     SELECT u.id,u.nombre,u.correo,u.foto,u.criadero,
@@ -112,9 +133,20 @@ module.exports=function(pool){
   };
   if(mod==='thread'&&req.method==='GET'&&UUID.test(id||'')){
    if(!await canChatWith(id))return send(res,404,{error:'Esta cuenta ya no está disponible para chatear'});
-   const r=await pool.query("SELECT id,owner_id,payload,created_at FROM cryapp_module_records WHERE module='messages' AND ((owner_id=$1 AND payload->>'recipientId'=$2) OR (owner_id=$2::uuid AND payload->>'recipientId'=$3)) ORDER BY created_at ASC LIMIT 500",[uid,id,uid]);return send(res,200,{ok:true,items:r.rows.map(x=>({messageId:x.id,senderId:x.owner_id,text:x.payload.text,createdAt:x.created_at,status:'SENT'}))});
+   const r=await pool.query("SELECT id,owner_id,payload,created_at FROM cryapp_module_records WHERE module='messages' AND ((owner_id=$1 AND payload->>'recipientId'=$2) OR (owner_id=$2::uuid AND payload->>'recipientId'=$3)) ORDER BY created_at DESC,id DESC LIMIT 500",[uid,id,uid]);return send(res,200,{ok:true,items:r.rows.reverse().map(x=>({messageId:x.id,senderId:x.owner_id,text:x.payload.text,createdAt:x.created_at,status:'SENT'}))});
   }
-  if(mod==='read'&&req.method==='POST')return send(res,200,{ok:true});
+  if(mod==='read'&&req.method==='POST'){
+   const {messageId}=await body(req);
+   if(!UUID.test(id||'')||!UUID.test(messageId||''))return send(res,400,{error:'Identificador de mensaje inválido'});
+   await pool.query(`
+    INSERT INTO cryapp_message_reads(reader_id,peer_id,last_at,last_id)
+    SELECT $1::uuid,$2::uuid,created_at,id FROM cryapp_module_records
+    WHERE id=$3::uuid AND owner_id=$2::uuid AND module='messages' AND payload->>'recipientId'=$1::uuid::text
+    ON CONFLICT(reader_id,peer_id) DO UPDATE SET last_at=excluded.last_at,last_id=excluded.last_id
+    WHERE (excluded.last_at,excluded.last_id)>(cryapp_message_reads.last_at,cryapp_message_reads.last_id)
+   `,[uid,id,messageId]);
+   return send(res,200,{ok:true});
+  }
   const allowed=['events','market','messages'];if(!allowed.includes(mod))return send(res,404,{error:'Módulo no implementado'});
   if(req.method==='GET'&&!id){
    if(mod==='market'){
