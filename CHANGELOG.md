@@ -34,3 +34,7 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Interfaz en railway-frontend (b0871a63274cd1c127a527bba450f2b3ae8bf341). Se ocultan los selectores de archivo nativos y se conserva Cámara y Galería.
 - Actividad reciente carga los ejemplares en Básico y añade eventos en Intermedio y Premium. Admite fechas alternativas, conserva registros sin fecha y muestra un estado de error si falla la carga.
 - Registrar evento desde el Dashboard abre el formulario. Sintaxis JS y representación del historial probadas en aislamiento.
+
+## 2026-12-03 — Contadores del Dashboard
+- Interfaz en railway-frontend (964340cc8894ba96e9dc46ac80b6f04abc54b8a3). Se retiró la animación que podía sobrescribir los valores y se independizó la carga de cada contador. Los errores muestran un guion y la opción de reintentar.
+- Prueba simulada: se verificaron registros existentes, conteo cero real, historial, respuesta lenta de Marketplace y error de estadísticas.
