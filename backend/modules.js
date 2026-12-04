@@ -177,6 +177,36 @@ module.exports=function(pool){
     ORDER BY r.created_at DESC,r.id DESC LIMIT 100`,[uid,'2026-12-04T03:46:19.862Z']);
    return send(res,200,{ok:true,items:result.rows.map(row=>({listingId:row.id,title:row.title||'Ejemplar',publisher:row.publisher,createdAt:row.created_at}))});
   }
+  if(mod==='dashboard_notes'){
+   const categories=['General','Reproducción','Salud','Observación'];
+   if(req.method==='GET'&&!id){
+    const offsetText=new URL(req.url,'http://localhost').searchParams.get('offset')||'0';
+    if(!/^\d{1,5}$/.test(offsetText))return send(res,400,{error:'Página inválida'});
+    const result=await pool.query(`SELECT id,payload,created_at FROM cryapp_module_records
+     WHERE module='dashboard_notes' AND owner_id=$1 ORDER BY created_at DESC,id DESC LIMIT 10 OFFSET $2`,[uid,Number(offsetText)]);
+    return send(res,200,{ok:true,items:result.rows.slice(0,9).map(row=>({
+     id:row.id,category:row.payload.category,text:row.payload.text,photos:row.payload.photos||[],createdAt:row.created_at
+    })),more:result.rows.length>9});
+   }
+   if(req.method==='POST'&&!id){
+    const data=await body(req,430000);
+    const note=typeof data.text==='string'?data.text.trim():'';
+    const photos=data.photos??[];
+    if(!note||note.length>1500||!categories.includes(data.category)||!Array.isArray(photos)||photos.length>3||
+     photos.some(photo=>photo?.base64?.length>140000||(typeof photo?.mimeType!=='string'||!photo.mimeType.startsWith('image/'))||!chatMedia(photo))){
+     return send(res,400,{error:'Revisa la categoría, el texto y las fotos adjuntas.'});
+    }
+    const payload={category:data.category,text:note,photos:photos.map(photo=>({mimeType:photo.mimeType,base64:photo.base64}))};
+    const noteId=randomUUID();
+    await pool.query("INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,'dashboard_notes',$3)",[noteId,uid,JSON.stringify(payload)]);
+    return send(res,201,{ok:true,id:noteId});
+   }
+   if(req.method==='DELETE'&&CHAT_ID.test(id||'')){
+    const result=await pool.query("DELETE FROM cryapp_module_records WHERE id=$1 AND owner_id=$2 AND module='dashboard_notes'",[id,uid]);
+    return send(res,result.rowCount?200:404,result.rowCount?{ok:true}:{error:'Nota no encontrada'});
+   }
+   return send(res,405,{error:'Método no permitido'});
+  }
   if(mod==='push'&&!id)return await push.route(req,res,uid,body,send);
   if(mod==='message_notices'&&req.method==='GET'){
    const result=await pool.query(`

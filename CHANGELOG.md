@@ -149,3 +149,9 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (a4cbd03f470e688a2ea260c5053943369ae034cc). Respaldos verificados: backup/pre-portada-dashboard-20261204-main y backup/pre-portada-dashboard-20261204-web.
 - Solo Dashboard: foto completa y ficha destacada, indicadores autorizados por el plan y tres tarjetas recientes que cambian la portada al seleccionarlas. Se conservan gráfica, resumen e historial existentes.
 - Sintaxis y representación del ejemplar, logo de respaldo, apertura de ficha, selección y estado de error verificadas con datos simulados. Revisión visual autenticada pendiente.
+
+## 2026-12-04 — Notas del criadero en el Dashboard
+- Respaldos verificados: backup/pre-notas-dashboard-20261204-main y backup/pre-notas-dashboard-20261204-web.
+- Web (841247cbd0d2353df09bed7148a01de3e0022519): añade tarjetas privadas con avatar, categoría, fecha, texto y hasta tres fotos. La portada muestra victorias, derrotas y empates del criadero cuando el plan ya permite consultar esas cifras. La galería usa fotos de fichas.
+- API: guarda las notas en el almacén existente y limita lectura y eliminación al propietario.
+- Sintaxis y pruebas simuladas de imágenes y separación por cuenta verificadas. Revisión visual autenticada pendiente.
