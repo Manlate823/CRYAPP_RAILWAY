@@ -1,3 +1,7 @@
+# 2026-12-04 — Color original de cinta
+
+- Restaurar fondo rojo oscuro y negro, sin separador final ni palabra CryApp.
+
 # 2026-12-04 — Cinta transparente
 
 - Lema animado sin palabra CryApp, fondo ni bordes; transparencia mediante CSS.
