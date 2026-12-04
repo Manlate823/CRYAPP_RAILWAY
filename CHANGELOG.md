@@ -1,3 +1,9 @@
+# 2026-12-04 — Imagen fija del Dashboard
+
+- Imagen `fijo.png` desde el bucket existente mediante `/api/fotos/fijo.png`.
+- Backend main: commit 4cf471c; frontend: 115df0f. Logo oficial intacto; fallback al logo si falla la carga.
+- Verificación de producción pendiente al registrar este cambio.
+
 # 2026-12-04 — Luxury emblema fijo
 - Desactiva segmentación dinámica en portada y utiliza provisionalmente el logo existente. Pendiente incorporar el retrato aportado por el usuario.
 
