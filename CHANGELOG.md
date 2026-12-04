@@ -126,3 +126,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (dac20c3d47a956b6edb31d2dd92ef84805ebe4c9). Respaldos verificados: backup/pre-botones-foto-20261204-main y backup/pre-botones-foto-20261204-web.
 - Se oculta temporalmente el registro por Excel mediante CSS. Cámara y galería ganan tamaño, degradado rojo y dorado, resplandor y distribución a una columna en móvil.
 - Selectores contrastados con el formulario existente. Revisión visual autenticada pendiente.
+
+## 2026-12-04 — Diseño del formulario de Ejemplares
+- Web (688d0e1672ac64f21789e4dbd1448990fdb9413e). Respaldos verificados: backup/pre-diseno-formulario-20261204-main y backup/pre-diseno-formulario-20261204-web.
+- Vista previa de foto y datos en columnas para escritorio. En móvil aparecen apilados. Campos agrupados en identidad, características y linaje; cámara y galería conservan su énfasis visual.
+- Sintaxis JavaScript verificada. Revisión visual autenticada pendiente.
