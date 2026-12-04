@@ -107,3 +107,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (d1903701b026db8e1695c8585ea53c1175478729): corazón para seguir o dejar de seguir, filtro Seguimiento y avisos en la campana para cambios de precio, moneda y disponibilidad. Incluye anuncios retirados.
 - API: guarda el seguimiento por cuenta y registra cambios junto a la edición o eliminación de la publicación. Las notificaciones se consultan desde la fecha de seguimiento, hasta 30 días atrás.
 - Pruebas simuladas: seguir, dejar de seguir, aislar avisos por cuenta, cambios de precio y estado. Prueba real entre comprador y vendedor pendiente.
+
+## 2026-12-04 — Tarjetas uniformes de Ejemplares
+- Respaldos verificados: backup/pre-tarjetas-ejemplares-20261204-main y backup/pre-tarjetas-ejemplares-20261204-web.
+- Web (93333461293724f6f460ef72be0c0f6c105161be): cuadrícula de altura uniforme, miniaturas 4:3 con recorte centrado, apertura de foto completa, marcador Sin foto y jerarquía visual por placa. Se conservan acciones de la ficha, edición, eliminación, QR y galería.
+- Sintaxis y plantillas de imágenes horizontales, verticales y ausentes comprobadas. Revisión visual autenticada pendiente.
