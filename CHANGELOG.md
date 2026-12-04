@@ -1,3 +1,7 @@
+# 2026-12-04 — Accesos rápidos sin duplicados
+
+- Ocultar botones duplicados de la tarjeta del ejemplar destacado; conservar accesos y handlers de bienvenida.
+
 # 2026-12-04 — Fotos completas en galería
 
 - Ajuste contain para mostrar fotografías completas sin recortar ni deformar; fondo oscuro en espacios libres.
