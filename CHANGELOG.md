@@ -135,3 +135,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 ## 2026-12-04 — Verificación previa de solicitudes
 - Regla en AGENTS.md de main y railway-frontend: revisar código, bitácora y versión desplegada cuando corresponda antes de editar. Confirmar lo que ya existe y completar solo lo pendiente.
 - Respaldos verificados: backup/pre-regla-verificacion-20261204-main y backup/pre-regla-verificacion-20261204-web. Cambio de documentación.
+
+## 2026-12-04 — Dashboard visual
+- Web (ac8dd46cec94a218502817bedbaa9c1f7a3da22d). Respaldos verificados: backup/pre-diseno-dashboard-20261204-main y backup/pre-diseno-dashboard-20261204-web.
+- Se verificaron el Dashboard anterior, la bitácora y la versión publicada. Se conservaron contadores, historial y gráfica; se reemplazó el carrusel grande por seis fichas recientes en cuadrícula compacta y se ajustó la jerarquía visual.
+- Pruebas simuladas: orden por fecha, máximo de fichas, apertura, error de carga y presencia de indicadores existentes.
