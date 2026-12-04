@@ -1,3 +1,7 @@
+# 2026-12-04 — Bienvenida y galería dinámica
+
+- Tarjeta de bienvenida con datos de sesión y criadero, accesos rápidos y galería de fotos que rota cada cinco segundos si hay más de tres. Pausa al interactuar; retrato fijo intacto.
+
 # 2026-12-04 — Galería y métricas premium
 
 - Encabezado horizontal, botón Ver todas, miniaturas doradas y métricas adaptables sin desbordamiento.
