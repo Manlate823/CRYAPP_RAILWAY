@@ -15,3 +15,10 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 ## Arquitectura verificada el 2026-12-03
 - Railway practical-stillness / production: CryApp-Web usa railway-frontend; CryApp_Truenas_Scarlet y refreshing-energy usan main; Postgres y almacenamiento cryapp-fotos independientes.
 - Historial anterior: consultar Git; no se reconstruye como si estuviera verificado.
+
+## 2026-12-03 — Identificación de pollitos en Pedigrí
+- API en main: b80badb87deb0a9c9799ececf1a00c09fd3df882. Interfaz en railway-frontend: f14c79ec2120df90581a0f67b7ff3cf764854240.
+- Se portaron el formulario, los marcadores de patas y nariz, los estilos móviles y la imagen original de TrueNAS. El registro de Railway se guarda por cuenta y ejemplar; se reutiliza cryapp_module_records.
+- Pedigrí conserva el acceso para Intermedio y Premium. La identificación se muestra en pantalla y se conserva el formato PDF existente.
+- Pruebas: sintaxis de JavaScript, SHA-256 de la imagen original, lectura y edición, selección múltiple y aislamiento entre cuentas con dependencias simuladas.
+- API publicada en Railway. La prueba de guardado con una cuenta real queda por realizar.
