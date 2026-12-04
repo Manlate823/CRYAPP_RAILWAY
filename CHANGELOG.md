@@ -78,3 +78,9 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Historial dentro de la ficha y acceso autenticado desde el QR. Reúne fechas, placa actual, observaciones, cruces disponibles y fichas de salud guardadas por la cuenta en el navegador. Enlaces a galería y QR.
 - Las nuevas entradas de salud se vinculan por ID del ejemplar. Los cambios anteriores de placa carecen de registro de auditoría.
 - Sintaxis y orden cronológico comprobados con datos simulados. Se formalizó en AGENTS.md la obligación de respaldar cada rama antes de editar.
+
+## 2026-12-03 — Notificaciones push de Mensajes
+- Respaldos verificados: backup/pre-push-mensajes-20261203-api y backup/pre-push-mensajes-20261203-web.
+- Web (dfc998ee69f0f7405564201c07b76f135b3b46fa): activación, desactivación y prueba en Configuración. Manifest y service worker para avisos genéricos, con destino a Mensajes al tocar el aviso.
+- API: suscripciones por cuenta, clave VAPID persistente en Postgres y envío de avisos al destinatario sin incluir nombre, texto ni datos del mensaje. El envío push se realiza después de guardar el mensaje.
+- Sintaxis y flujo con proveedor y base simulados verificados. Prueba física con navegador compatible pendiente.

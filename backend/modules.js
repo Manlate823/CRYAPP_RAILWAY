@@ -1,9 +1,11 @@
 'use strict';
 const jwt=require('jsonwebtoken');
+const createPush=require('./push');
 const {randomUUID}=require('crypto');
 const UUID=/^[0-9a-f-]{36}$/i;
 const activeUser="u.activo IS TRUE AND lower(trim(coalesce(u.nombre,''))) <> 'cuenta eliminada' AND lower(coalesce(u.correo,'')) NOT LIKE 'deleted+%' AND lower(coalesce(u.correo,'')) NOT LIKE '%@deleted.invalid'";
 module.exports=function(pool){
+ const push=createPush(pool);
  let initialized;
  const init=()=>initialized ||= (async()=>{
   await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_module_records (id uuid PRIMARY KEY, owner_id uuid NOT NULL, module text NOT NULL, payload jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now())`);
@@ -95,6 +97,7 @@ module.exports=function(pool){
     ORDER BY r.created_at DESC,r.id DESC LIMIT 100`,[uid,'2026-12-04T03:46:19.862Z']);
    return send(res,200,{ok:true,items:result.rows.map(row=>({listingId:row.id,title:row.title||'Ejemplar',publisher:row.publisher,createdAt:row.created_at}))});
   }
+  if(mod==='push'&&!id)return await push.route(req,res,uid,body,send);
   if(mod==='message_notices'&&req.method==='GET'){
    const result=await pool.query(`
     SELECT * FROM (
@@ -167,7 +170,7 @@ module.exports=function(pool){
    }
    const r=await pool.query('SELECT id,owner_id,payload,created_at FROM cryapp_module_records WHERE module=$1 AND ($1=$2 OR owner_id=$3) ORDER BY created_at DESC LIMIT 500',[mod,'market',uid]);return send(res,200,{ok:true,items:r.rows.map(x=>({...x.payload,[mod==='events'?'eventId':mod==='market'?'listingId':'messageId']:x.id,userId:x.owner_id,createdAt:x.created_at}))})
   }
-  if(req.method==='POST'&&!id){const b=await body(req);const item=mod==='messages'?{recipientId:b.recipientId,text:b.text}:b.item;if(!item||typeof item!=='object'||Array.isArray(item))return send(res,400,{error:'Datos inválidos'});if(mod==='messages'&&(!UUID.test(item.recipientId||'')||!String(item.text||'').trim()))return send(res,400,{error:'Destinatario y texto requeridos'});if(mod==='messages'&&!await canChatWith(item.recipientId))return send(res,404,{error:'Esta cuenta ya no está disponible para chatear'});const savedItem=mod==='market'?{...item,status:['ACTIVE','RESERVED','SOLD'].includes(String(item.status||'').toUpperCase())?String(item.status).toUpperCase():'ACTIVE'}:item;const r=await pool.query('INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,$3,$4) RETURNING id',[randomUUID(),uid,mod,JSON.stringify(savedItem)]);return send(res,201,{ok:true,id:r.rows[0].id})}
+  if(req.method==='POST'&&!id){const b=await body(req);const item=mod==='messages'?{recipientId:b.recipientId,text:b.text}:b.item;if(!item||typeof item!=='object'||Array.isArray(item))return send(res,400,{error:'Datos inválidos'});if(mod==='messages'&&(!UUID.test(item.recipientId||'')||!String(item.text||'').trim()))return send(res,400,{error:'Destinatario y texto requeridos'});if(mod==='messages'&&!await canChatWith(item.recipientId))return send(res,404,{error:'Esta cuenta ya no está disponible para chatear'});const savedItem=mod==='market'?{...item,status:['ACTIVE','RESERVED','SOLD'].includes(String(item.status||'').toUpperCase())?String(item.status).toUpperCase():'ACTIVE'}:item;const r=await pool.query('INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,$3,$4) RETURNING id',[randomUUID(),uid,mod,JSON.stringify(savedItem)]);if(mod==='messages'&&item.recipientId!==uid)push.notify(item.recipientId).catch(()=>{});return send(res,201,{ok:true,id:r.rows[0].id})}
   if(id&&!UUID.test(id))return send(res,400,{error:'Identificador inválido'});
   if(req.method==='DELETE'&&id){const r=await pool.query('DELETE FROM cryapp_module_records WHERE id=$1 AND owner_id=$2 AND module=$3',[id,uid,mod]);return send(res,r.rowCount?200:404,r.rowCount?{ok:true}:{error:'Registro no encontrado'})}
   if(req.method==='PATCH'&&id&&mod==='market'){
