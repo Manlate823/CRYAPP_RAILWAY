@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CryApp V2.8.0 • Gestión de Criadero</title><link rel="icon" type="image/png" href="assets/CryApp_Logo_transparente.png"><link rel="apple-touch-icon" href="assets/CryApp_Logo_transparente.png"><meta name="theme-color" content="#0b0d10"><link rel="stylesheet" href="css/app.css?v=20261204-portada-dashboard">
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CryApp V2.8.0 • Gestión de Criadero</title><link rel="icon" type="image/png" href="assets/CryApp_Logo_transparente.png"><link rel="apple-touch-icon" href="assets/CryApp_Logo_transparente.png"><meta name="theme-color" content="#0b0d10"><link rel="stylesheet" href="css/app.css?v=20261204-notas-dashboard">
 <style>
 .cry-landing{--bg:#08090c;--panel:#111318;--gold:#d9b544;--muted:#a9a8ae;background:radial-gradient(ellipse at 75% 24%,#32130f 0,transparent 33%),var(--bg);color:#f6f4f1;min-height:100vh;font-family:Inter,Segoe UI,Arial,sans-serif}
 .cry-landing *{box-sizing:border-box}.cry-landing a{color:inherit;text-decoration:none}.cry-landing .wrap{width:min(1180px,92vw);margin:auto}
@@ -139,7 +139,7 @@
  document.getElementById('landingBack')?.addEventListener('click',()=>{auth?.classList.add('hidden');landing?.classList.remove('hidden')});
 })();
 </script>
-<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261204-portada-dashboard"></script><script>
+<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261204-notas-dashboard"></script><script>
 document.addEventListener('click',function(event){
  const button=event.target.closest('[data-password-toggle]');if(!button)return;
  const input=button.closest('.cry-password-wrap')?.querySelector('input');if(!input)return;
