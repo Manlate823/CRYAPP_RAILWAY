@@ -550,7 +550,7 @@ function renderBirdCard(b){
  const id=esc(b.birdId),name=esc(b.name||'');
  const plate=b.plate?'#'+b.plate:'Sin placa';
  const photo=b.photoUrl?`<button type="button" class="bird-photo-btn" data-photo="${esc(b.photoUrl)}" aria-label="Ver foto completa de ${esc(birdIdentity(b))}"><img class="bird-photo" loading="lazy" decoding="async" src="${esc(b.photoUrl)}" onerror="this.closest('.bird-card').classList.add('photo-unavailable');this.closest('button').hidden=true" alt="Foto de ${esc(birdIdentity(b))}"></button>`:'';
- return `<article class="card bird-card${photo?'':' photo-unavailable'}"><div class="bird-card-image">${photo}<div class="bird-card-no-photo"><img src="${esc(ICON.birds)}" alt=""><span>Sin foto</span></div><span class="bird-card-sex">${esc(b.sex||'Ejemplar')}</span></div><div class="body">
+ return `<article class="card bird-card${photo?'':' photo-unavailable'}"><div class="bird-card-image">${photo}<div class="bird-card-no-photo"><img src="assets/CryApp_Logo_transparente.png" alt="CryApp"><span>Sin foto</span></div><span class="bird-card-sex">${esc(b.sex||'Ejemplar')}</span></div><div class="body">
   <div class="bird-card-id"><strong>${esc(plate)}</strong>${b.plateColor?`<span title="${esc(b.plateColor)}">${esc(b.plateColor)}</span>`:''}</div>
   <h3 title="${name}">${name||'&nbsp;'}</h3>
   <dl class="bird-card-details"><div><dt>Criadero</dt><dd title="${esc(b.farm||'')}" >${esc(b.farm||'—')}</dd></div><div><dt>Cruce</dt><dd title="${esc(b.crossNumber||'')}" >${esc(b.crossNumber||'—')}</dd></div></dl>

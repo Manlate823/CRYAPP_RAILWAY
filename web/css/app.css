@@ -908,10 +908,10 @@ button:not(:disabled):active{transform:scale(.985)}
 #content #birdList .bird-card-image{position:relative;aspect-ratio:4/3;width:100%;flex:none;background:#1b1d22;overflow:hidden;border-bottom:1px solid #474034}
 #content #birdList .bird-card-image .bird-photo-btn{position:absolute;inset:0;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0;padding:0!important;border:0!important}
 #content #birdList .bird-photo-btn[hidden]{display:none!important}
-#content #birdList .bird-card-image .bird-photo{display:block;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;padding:0!important;object-fit:cover!important;object-position:center 45%!important}
+#content #birdList .bird-card-image .bird-photo{display:block;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;padding:0!important;object-fit:contain!important;object-position:center!important}
 #content #birdList .bird-card-no-photo{display:none;position:absolute;inset:0;place-content:center;justify-items:center;gap:9px;color:#c9bfae;font-size:.78rem}
 #content #birdList .photo-unavailable .bird-card-no-photo{display:grid}
-#content #birdList .bird-card-no-photo img{width:38px;height:38px;opacity:.65}
+#content #birdList .bird-card-no-photo img{width:clamp(48px,55%,150px);height:auto;max-height:75%;object-fit:contain!important;opacity:1}
 #content #birdList .bird-card-sex{position:absolute;top:10px;left:10px;padding:4px 8px;border-radius:5px;background:#131115ed;color:#f4cc78;font-size:.72rem;font-weight:750;pointer-events:none}
 #content #birdList .bird-card .body{display:flex;flex:1;flex-direction:column;gap:7px;padding:13px!important;background:#15181d;border:0!important}
 #content #birdList .bird-card-id{display:flex;align-items:baseline;min-width:0;gap:8px}
