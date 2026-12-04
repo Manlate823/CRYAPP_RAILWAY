@@ -55,3 +55,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web: 6c4f2f46643127580e48fd40e8fbb2948de26933. Respaldo: backup/pre-chat-movil-emojis-20261203-web.
 - Desplazamiento independiente en la lista de contactos, posición preservada al actualizar la presencia, chat móvil ajustado al área visible del teclado y selector de emojis en el campo de texto.
 - Sintaxis JavaScript comprobada. Prueba en un teléfono físico pendiente.
+
+## 2026-12-03 — Ubicación de los contactos en chat móvil
+- Web: 0dc7f4e685c9ad217ed457bd2a9be796e4828edf. Respaldo: backup/pre-panel-contactos-movil-20261203-web.
+- El selector móvil de la barra inferior se limita a la navegación principal. El panel de contactos vuelve al flujo de Mensajes y conserva su desplazamiento independiente.
+- Sintaxis y selectores validados. Prueba física en Brave Android pendiente.
