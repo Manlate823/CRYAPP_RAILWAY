@@ -144,3 +144,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 ## 2026-12-04 — Reversión del último rediseño del Dashboard
 - Web (ab72bdc7cfce18147418a7550bae7d4a365cb092). Respaldos verificados: backup/pre-reversion-dashboard-20261204-main y backup/pre-reversion-dashboard-20261204-web.
 - Se restauraron únicamente los tres archivos del rediseño, con sus versiones verificadas del respaldo anterior. Se mantienen las funciones y cambios previos de Ejemplares y el resto de CryApp.
+
+## 2026-12-04 — Portada con ejemplar destacado
+- Web (a4cbd03f470e688a2ea260c5053943369ae034cc). Respaldos verificados: backup/pre-portada-dashboard-20261204-main y backup/pre-portada-dashboard-20261204-web.
+- Solo Dashboard: foto completa y ficha destacada, indicadores autorizados por el plan y tres tarjetas recientes que cambian la portada al seleccionarlas. Se conservan gráfica, resumen e historial existentes.
+- Sintaxis y representación del ejemplar, logo de respaldo, apertura de ficha, selección y estado de error verificadas con datos simulados. Revisión visual autenticada pendiente.
