@@ -868,6 +868,22 @@ async function disconnectPushDevice(removeOnServer=true){
  }
  localStorage.removeItem(pushDeviceKey);
 }
+function pushApplicationKey(encoded){
+ if(typeof encoded!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(encoded))throw Error('CryApp no recibió una clave de notificaciones válida.');
+ const decoded=atob(encoded.replaceAll('-','+').replaceAll('_','/')+'=');
+ const key=Uint8Array.from(decoded,char=>char.charCodeAt(0));
+ if(key.length!==65||key[0]!==4)throw Error('CryApp no recibió una clave de notificaciones válida.');
+ return key;
+}
+function pushSubscriptionError(error,isBrave){
+ if(/push service error|registration failed/i.test(error?.message||'')){
+  return isBrave
+   ?'Brave no pudo conectarse al servicio push. En Privacidad y seguridad, habilita los servicios de Google para mensajes push si aparece esa opción, reinicia Brave y vuelve a intentar. También puedes probar en Chrome.'
+   :'El navegador no pudo conectarse a su servicio push. Comprueba la conexión y vuelve a intentar. Si usas Brave, revisa el ajuste de servicios de Google para mensajes push o prueba en Chrome.';
+ }
+ if(error?.name==='NotAllowedError')return 'Permite las notificaciones de CryApp en los ajustes del navegador.';
+ return error?.message||'No se pudo activar este dispositivo.';
+}
 async function setupPushSettings(){
  const panel=document.getElementById('pushSettings');
  if(!panel)return;
@@ -890,7 +906,7 @@ async function setupPushSettings(){
  try{
   const [worker,settings]=await Promise.all([navigator.serviceWorker.register('/push-sw.js',{scope:'/'}),tnRequest('/api/modules/push')]);
   registration=worker.active?worker:await navigator.serviceWorker.ready;
-  publicKey=settings.publicKey;
+  publicKey=pushApplicationKey(settings.publicKey);
   subscription=await registration.pushManager.getSubscription();
   render();
  }catch(error){status.textContent=error.message||'No se pudieron preparar las notificaciones.';return}
@@ -903,7 +919,12 @@ async function setupPushSettings(){
    }else{
     if(await Notification.requestPermission()!=='granted')throw Error('Permite las notificaciones en los ajustes del navegador.');
     if(session?.token!==token)return;
-    subscription=await registration.pushManager.getSubscription()||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
+    try{
+     subscription=await registration.pushManager.getSubscription()||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
+    }catch(error){
+     const isBrave=Boolean(await navigator.brave?.isBrave?.().catch(()=>false));
+     throw Error(pushSubscriptionError(error,isBrave));
+    }
     try{
      await tnRequest('/api/modules/push','PUT',{endpoint:subscription.endpoint});
      if(session?.token!==token)throw Error('La sesión cambió.');

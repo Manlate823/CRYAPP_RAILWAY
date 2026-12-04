@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "CryApp",
+  "short_name": "CryApp",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    {
+      "src": "/assets/CryApp_Logo_transparente.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}
