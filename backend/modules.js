@@ -18,12 +18,12 @@ module.exports=function(pool){
   await pool.query(`CREATE INDEX IF NOT EXISTS cryapp_breeding_crosses_owner_date ON cryapp_breeding_crosses(owner_id, fecha_cruce DESC)`);
   await pool.query(`ALTER TABLE ejemplares ADD COLUMN IF NOT EXISTS numero_cruce text`);
  })().catch(e=>{initialized=null;throw e});
- const send=(r,c,o)=>{r.writeHead(c,{'Content-Type':'application/json; charset=utf-8'});r.end(JSON.stringify(o))};
+ const send=(r,c,o)=>{r.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Vary':'Authorization'});r.end(JSON.stringify(o))};
  const body=async req=>{let a=[],n=0;for await(const b of req){n+=b.length;if(n>200000)throw Error('Solicitud demasiado grande');a.push(b)}return JSON.parse(Buffer.concat(a).toString()||'{}')};
  return async(req,res)=>{try{
   const m=/^Bearer\s+(.+)$/i.exec(req.headers.authorization||'');if(!m||!process.env.JWT_SECRET)return send(res,401,{error:'Sesión requerida'});
   let user;try{user=jwt.verify(m[1],process.env.JWT_SECRET,{algorithms:['HS256']})}catch{return send(res,401,{error:'Sesión inválida'})}
-  const uid=user.sub;if(!UUID.test(uid))return send(res,401,{error:'Usuario inválido'});
+  const uid=String(user.sub||'').toLowerCase();if(!UUID.test(uid)||String(req.userId||'').toLowerCase()!==uid)return send(res,401,{error:'Usuario inválido'});
   await init();const parts=new URL(req.url,'http://localhost').pathname.split('/').filter(Boolean);const mod=parts[2],id=parts[3];
   if(mod==='chick_marks'&&['GET','PUT'].includes(req.method)){
    if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id||''))return send(res,400,{error:'Identificador de ejemplar inválido'});
@@ -133,7 +133,18 @@ module.exports=function(pool){
   };
   if(mod==='thread'&&req.method==='GET'&&UUID.test(id||'')){
    if(!await canChatWith(id))return send(res,404,{error:'Esta cuenta ya no está disponible para chatear'});
-   const r=await pool.query("SELECT id,owner_id,payload,created_at FROM cryapp_module_records WHERE module='messages' AND ((owner_id=$1 AND payload->>'recipientId'=$2) OR (owner_id=$2::uuid AND payload->>'recipientId'=$3)) ORDER BY created_at DESC,id DESC LIMIT 500",[uid,id,uid]);return send(res,200,{ok:true,items:r.rows.reverse().map(x=>({messageId:x.id,senderId:x.owner_id,text:x.payload.text,createdAt:x.created_at,status:'SENT'}))});
+   const peerId=id.toLowerCase();
+   if(peerId===uid)return send(res,400,{error:'Selecciona otra cuenta para chatear'});
+   const result=await pool.query(`
+    SELECT id,owner_id,payload->>'recipientId' AS recipient_id,payload->>'text' AS text,created_at
+    FROM cryapp_module_records
+    WHERE module='messages' AND (
+     (owner_id=$1::uuid AND payload->>'recipientId'=$2::uuid::text) OR
+     (owner_id=$2::uuid AND payload->>'recipientId'=$1::uuid::text)
+    ) ORDER BY created_at DESC,id DESC LIMIT 500`,[uid,peerId]);
+   const items=result.rows.reverse().filter(row=>(row.owner_id===uid&&row.recipient_id===peerId)||(row.owner_id===peerId&&row.recipient_id===uid))
+    .map(row=>({messageId:row.id,senderId:row.owner_id,recipientId:row.recipient_id,text:row.text,createdAt:row.created_at,status:'SENT'}));
+   return send(res,200,{ok:true,viewerId:uid,peerId,items});
   }
   if(mod==='read'&&req.method==='POST'){
    const {messageId}=await body(req);
@@ -149,6 +160,7 @@ module.exports=function(pool){
   }
   const allowed=['events','market','messages'];if(!allowed.includes(mod))return send(res,404,{error:'Módulo no implementado'});
   if(req.method==='GET'&&!id){
+   if(mod==='messages')return send(res,405,{error:'Selecciona una conversación para ver tus mensajes'});
    if(mod==='market'){
     const r=await pool.query("SELECT r.id,r.owner_id,r.payload,r.created_at,e.foto AS bird_photo_url FROM cryapp_module_records r LEFT JOIN ejemplares e ON e.id::text=r.payload->>'birdId' AND e.usuario_id=r.owner_id WHERE r.module=$1 ORDER BY r.created_at DESC LIMIT 500",['market']);
     return send(res,200,{ok:true,items:r.rows.map(x=>Object.assign({},x.payload,{listingId:x.id,userId:x.owner_id,createdAt:x.created_at,birdPhotoUrl:x.bird_photo_url||''}))});

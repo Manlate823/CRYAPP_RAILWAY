@@ -66,3 +66,9 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (18c1bafc4610f274e44532e11cc40db3aae1ae17): campana animada, vibración compatible, aviso con remitente y vista previa, y acceso a la conversación desde la campana.
 - API: avisos por destinatario y cursor de lectura por conversación. Solo los mensajes posteriores al cambio generan avisos. Se conserva el historial.
 - Sintaxis y comportamiento del aviso comprobados en pruebas simuladas. Prueba entre dos cuentas reales pendiente.
+
+## 2026-12-03 — Privacidad de conversaciones
+- Respaldos: backup/pre-privacidad-chat-20261203-api y backup/pre-privacidad-chat-20261203-web.
+- API: identifica al usuario autenticado, restringe las filas a ambos participantes, elimina el listado genérico de mensajes y desactiva el caché de respuestas privadas.
+- Web (b8d36f5dd78e0aaf146869a32165430747b8d1af): verifica sesión, destinatario y remitente antes de dibujar mensajes. Limpia la conversación abierta si cambia la sesión en otra pestaña.
+- Tres cuentas simuladas: solo participantes, aislamiento entre conversaciones y rechazo de identidad incoherente. Verificación con cuentas reales pendiente.
