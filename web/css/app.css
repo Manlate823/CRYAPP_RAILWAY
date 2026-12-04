@@ -901,3 +901,32 @@ button:not(:disabled):active{transform:scale(.985)}
  .cry-chat-workspace .connect-compose textarea{font-size:16px;width:0}
  .cry-chat-workspace .msg-send-btn,.cry-chat-workspace .msg-clip{flex:0 0 auto;min-width:38px;padding:6px}
 }
+
+/* Cuadrícula de Ejemplares */
+#content #birdList .bird-cards{display:grid;align-items:stretch;grid-auto-rows:1fr;gap:16px}
+#content #birdList .bird-card{display:flex;flex-direction:column;min-width:0;border:1px solid #484034!important;border-radius:14px!important;background:#15181d!important;overflow:hidden}
+#content #birdList .bird-card-image{position:relative;aspect-ratio:4/3;width:100%;flex:none;background:#1b1d22;overflow:hidden;border-bottom:1px solid #474034}
+#content #birdList .bird-card-image .bird-photo-btn{position:absolute;inset:0;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0;padding:0!important;border:0!important}
+#content #birdList .bird-photo-btn[hidden]{display:none!important}
+#content #birdList .bird-card-image .bird-photo{display:block;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;padding:0!important;object-fit:cover!important;object-position:center 45%!important}
+#content #birdList .bird-card-no-photo{display:none;position:absolute;inset:0;place-content:center;justify-items:center;gap:9px;color:#c9bfae;font-size:.78rem}
+#content #birdList .photo-unavailable .bird-card-no-photo{display:grid}
+#content #birdList .bird-card-no-photo img{width:38px;height:38px;opacity:.65}
+#content #birdList .bird-card-sex{position:absolute;top:10px;left:10px;padding:4px 8px;border-radius:5px;background:#131115ed;color:#f4cc78;font-size:.72rem;font-weight:750;pointer-events:none}
+#content #birdList .bird-card .body{display:flex;flex:1;flex-direction:column;gap:7px;padding:13px!important;background:#15181d;border:0!important}
+#content #birdList .bird-card-id{display:flex;align-items:baseline;min-width:0;gap:8px}
+#content #birdList .bird-card-id strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.17rem;color:#f3cf87}
+#content #birdList .bird-card-id span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c7beb1;font-size:.72rem}
+#content #birdList .bird-card .body h3{margin:0;font-size:.9rem;min-height:1.25em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#content #birdList .bird-card-details{margin:2px 0;display:grid;gap:3px;font-size:.78rem}
+#content #birdList .bird-card-details div{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:5px}
+#content #birdList .bird-card-details dt{color:#aaa5a1}
+#content #birdList .bird-card-details dd{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee5d9}
+#content #birdList .bird-card-meta{display:flex;flex-wrap:nowrap;gap:5px;margin:0 0 4px}
+#content #birdList .bird-card-meta span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#content #birdList .bird-card .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:6px;margin-top:auto}
+#content #birdList .bird-card .actions button{width:100%;min-width:0;min-height:38px;padding:6px;font-size:.76rem;border-radius:7px}
+#content #birdList .bird-card .actions .bird-card-delete{grid-column:1/-1;color:#f59c98;background:transparent;border-color:#513338;min-height:32px}
+#content #birdList .cry260-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 13px 13px;margin:0}
+#content #birdList .cry260-card-actions button{min-width:0;padding:6px;font-size:.75rem}
+@media(max-width:380px){#content #birdList .bird-cards{grid-template-columns:1fr!important}}
