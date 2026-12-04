@@ -1,3 +1,7 @@
+# 2026-12-04 — Cinta dinámica corporativa
+
+- Cinta animada entre bienvenida y ejemplar destacado, lema dorado, pausa al pasar el cursor y soporte de movimiento reducido.
+
 # 2026-12-04 — Accesos rápidos sin duplicados
 
 - Ocultar botones duplicados de la tarjeta del ejemplar destacado; conservar accesos y handlers de bienvenida.
