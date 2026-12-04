@@ -45,3 +45,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Interfaz en railway-frontend (74c293df290077329e86fbd9da6c8b4dcaeadf27): estado verde o rojo, reloj del aviso, enlace a Marketplace según el plan, y marcado de avisos por cuenta y navegador.
 - Las cuentas activas de todos los planes reciben avisos dentro de la app sobre nuevas publicaciones de ejemplares de terceros. Se consultan hasta 100 publicaciones activas de los últimos 30 días, a partir del cambio.
 - Validación: sintaxis JavaScript y API simulada. Prueba autenticada entre dos cuentas pendiente.
+
+## 2026-12-03 — Rediseño de Mensajes
+- Web: c5a9ecedd1a7e315d8caa188ec616b5c9064ea99. Respaldo previo: backup/pre-diseno-chat-20261203-web.
+- Directorio compacto, presencia, conversaciones en grafito y rojo oscuro, y navegación en una sola vista por vez en móvil. Se conserva el flujo de texto y perfiles.
+- Se descartan respuestas de un hilo anterior si el usuario cambia de conversación. Sintaxis JS validada. Prueba visual autenticada pendiente.
