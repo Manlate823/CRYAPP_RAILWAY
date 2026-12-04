@@ -188,6 +188,7 @@ case 'auth.backup':return await tnRequest('/api/auth/backup');
  case 'messages.send':return await tnRequest('/api/modules/messages','POST',{recipientId:data.recipientId,text:data.text,attachment:data.attachment},{timeoutMs:30000});
  case 'messages.notices':return await tnRequest('/api/modules/message_notices');
  case 'messages.read':return await tnRequest('/api/modules/read/'+encodeURIComponent(data.peerId),'POST',{messageId:data.messageId});
+ case 'ai.photoFocus':return await tnRequest('/api/ai/photo-focus','POST',data);
  case 'ai.ask':return await tnRequest('/api/ai/ask','POST',data);
  case 'messages.delete':return await tnRequest('/api/modules/messages/'+encodeURIComponent(data.messageId),'DELETE');
  default:throw Error('El módulo «'+action+'» todavía no tiene endpoint en la API TrueNAS. No se guardó ningún cambio.');
@@ -629,6 +630,23 @@ function birdEditor(b={}){
   focusEditor.hidden=!b.photoUrl;
   for(const control of [focusEnabled,focusX,focusY])control.addEventListener('input',paintFocus);
   if(b.photoUrl)paintFocus();
+  let visionVersion=0;
+  const detectHead=async(file)=>{
+   const version=++visionVersion;
+   if(crySubscription.plan!=='premium')return;
+   state.textContent='CryAI: detectando cabeza…';
+   try{
+    const photo=await file64(file,640,0.65);
+    if(!photo||photo.base64.length>480000)throw Error('Imagen demasiado grande');
+    const result=await api('ai.photoFocus',{photo});
+    if(version!==visionVersion||!form.isConnected||selectedPhoto!==file)return;
+    const f=result?.focus;
+    if(!f||!Number.isFinite(f.x)||!Number.isFinite(f.y)||f.x<0||f.x>100||f.y<0||f.y>100)throw Error('Sin detección');
+    focusX.value=String(Math.round(f.x));focusY.value=String(Math.round(f.y));focusEnabled.checked=true;paintFocus();
+    state.textContent='✓ Cabeza detectada por CryAI. Puedes ajustar el encuadre.';
+   }catch(_){if(version===visionVersion&&form.isConnected)state.textContent='Foto seleccionada. Ajusta el encuadre manualmente si lo necesitas.'}
+  };
+  for(const control of [focusEnabled,focusX,focusY])control.addEventListener('input',()=>{visionVersion++});
   const choosePhoto=event=>{
     const input=event.currentTarget;
     const file=input.files?.[0];
@@ -642,11 +660,13 @@ function birdEditor(b={}){
     focusX.value='50';focusY.value='20';paintFocus();
     state.textContent='✓ Foto seleccionada: '+file.name;
     state.className='upload-state ready';
+    void detectHead(file);
   };
   camera.addEventListener('change',choosePhoto);
   gallery.addEventListener('change',choosePhoto);
   form.addEventListener('submit',async e=>{
     e.preventDefault();
+    visionVersion++;
     const btn=form.querySelector('.bird-save-btn');
     try{
       btn.disabled=true; btn.textContent='Guardando…';
