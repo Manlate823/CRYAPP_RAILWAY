@@ -2,6 +2,7 @@
 const jwt=require('jsonwebtoken');
 const {randomUUID}=require('crypto');
 const UUID=/^[0-9a-f-]{36}$/i;
+const activeUser="u.activo IS TRUE AND lower(trim(coalesce(u.nombre,''))) <> 'cuenta eliminada' AND lower(coalesce(u.correo,'')) NOT LIKE 'deleted+%' AND lower(coalesce(u.correo,'')) NOT LIKE '%@deleted.invalid'";
 module.exports=function(pool){
  let initialized;
  const init=()=>initialized ||= (async()=>{
@@ -78,10 +79,39 @@ module.exports=function(pool){
    return send(res,200,{ok:true,wins,losses,draws,total:results.length,effectiveness:results.length?Math.round(wins/results.length*100):0});
   }
   if(mod==='presence'&&req.method==='POST'){await pool.query('INSERT INTO cryapp_presence(user_id,last_seen) VALUES($1,now()) ON CONFLICT(user_id) DO UPDATE SET last_seen=now()',[uid]);return send(res,200,{ok:true});}
-  if(mod==='contacts'&&req.method==='GET'){
-   const r=await pool.query("SELECT u.id,u.nombre,u.correo,u.foto,u.criadero,(p.last_seen>now()-interval '45 seconds') AS online FROM usuarios u LEFT JOIN cryapp_presence p ON p.user_id=u.id WHERE u.id<>$1 ORDER BY u.nombre LIMIT 200",[uid]);return send(res,200,{ok:true,items:r.rows.map(x=>({userId:x.id,name:x.nombre,email:x.correo,farmName:x.criadero||"",photoUrl:x.foto||"",online:x.online===true,unread:0}))});
+  if(mod==='market_notices'&&req.method==='GET'){
+   const result=await pool.query(`
+    SELECT r.id,r.created_at,r.payload->>'title' AS title,u.nombre AS publisher
+    FROM cryapp_module_records r JOIN usuarios u ON u.id=r.owner_id
+    WHERE r.module='market' AND r.owner_id<>$1 AND ${activeUser}
+      AND r.created_at >= $2::timestamptz AND r.created_at >= now()-interval '30 days'
+      AND coalesce(upper(r.payload->>'status'),'ACTIVE')='ACTIVE'
+      AND (nullif(r.payload->>'birdId','') IS NOT NULL OR upper(r.payload->>'type') IN ('VENTA','REPRODUCCION'))
+    ORDER BY r.created_at DESC,r.id DESC LIMIT 100`,[uid,'2026-12-04T03:46:19.862Z']);
+   return send(res,200,{ok:true,items:result.rows.map(row=>({listingId:row.id,title:row.title||'Ejemplar',publisher:row.publisher,createdAt:row.created_at}))});
   }
+  if(mod==='contacts'&&req.method==='GET'){
+   const r=await pool.query(`
+    SELECT u.id,u.nombre,u.correo,u.foto,u.criadero,
+     (p.last_seen>now()-interval '45 seconds') AS online, conversation.last_at
+    FROM usuarios u LEFT JOIN cryapp_presence p ON p.user_id=u.id
+    LEFT JOIN LATERAL (
+     SELECT max(m.created_at) AS last_at FROM cryapp_module_records m
+     WHERE m.module='messages' AND (
+      (m.owner_id=$1 AND m.payload->>'recipientId'=u.id::text) OR
+      (m.owner_id=u.id AND m.payload->>'recipientId'=$1::text)
+     )
+    ) conversation ON true
+    WHERE u.id<>$1 AND ${activeUser}
+    ORDER BY conversation.last_at DESC NULLS LAST,u.nombre LIMIT 200`,[uid]);
+   return send(res,200,{ok:true,items:r.rows.map(x=>({userId:x.id,name:x.nombre,email:x.correo,farmName:x.criadero||'',photoUrl:x.foto||'',online:x.online===true,lastAt:x.last_at,unread:0}))});
+  }
+  const canChatWith=async peer=>{
+   const result=await pool.query(`SELECT 1 FROM usuarios u WHERE u.id=$1 AND ${activeUser}`,[peer]);
+   return result.rowCount>0;
+  };
   if(mod==='thread'&&req.method==='GET'&&UUID.test(id||'')){
+   if(!await canChatWith(id))return send(res,404,{error:'Esta cuenta ya no está disponible para chatear'});
    const r=await pool.query("SELECT id,owner_id,payload,created_at FROM cryapp_module_records WHERE module='messages' AND ((owner_id=$1 AND payload->>'recipientId'=$2) OR (owner_id=$2::uuid AND payload->>'recipientId'=$3)) ORDER BY created_at ASC LIMIT 500",[uid,id,uid]);return send(res,200,{ok:true,items:r.rows.map(x=>({messageId:x.id,senderId:x.owner_id,text:x.payload.text,createdAt:x.created_at,status:'SENT'}))});
   }
   if(mod==='read'&&req.method==='POST')return send(res,200,{ok:true});
@@ -93,7 +123,7 @@ module.exports=function(pool){
    }
    const r=await pool.query('SELECT id,owner_id,payload,created_at FROM cryapp_module_records WHERE module=$1 AND ($1=$2 OR owner_id=$3) ORDER BY created_at DESC LIMIT 500',[mod,'market',uid]);return send(res,200,{ok:true,items:r.rows.map(x=>({...x.payload,[mod==='events'?'eventId':mod==='market'?'listingId':'messageId']:x.id,userId:x.owner_id,createdAt:x.created_at}))})
   }
-  if(req.method==='POST'&&!id){const b=await body(req);const item=mod==='messages'?{recipientId:b.recipientId,text:b.text}:b.item;if(!item||typeof item!=='object'||Array.isArray(item))return send(res,400,{error:'Datos inválidos'});if(mod==='messages'&&(!UUID.test(item.recipientId||'')||!String(item.text||'').trim()))return send(res,400,{error:'Destinatario y texto requeridos'});const savedItem=mod==='market'?{...item,status:['ACTIVE','RESERVED','SOLD'].includes(String(item.status||'').toUpperCase())?String(item.status).toUpperCase():'ACTIVE'}:item;const r=await pool.query('INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,$3,$4) RETURNING id',[randomUUID(),uid,mod,JSON.stringify(savedItem)]);return send(res,201,{ok:true,id:r.rows[0].id})}
+  if(req.method==='POST'&&!id){const b=await body(req);const item=mod==='messages'?{recipientId:b.recipientId,text:b.text}:b.item;if(!item||typeof item!=='object'||Array.isArray(item))return send(res,400,{error:'Datos inválidos'});if(mod==='messages'&&(!UUID.test(item.recipientId||'')||!String(item.text||'').trim()))return send(res,400,{error:'Destinatario y texto requeridos'});if(mod==='messages'&&!await canChatWith(item.recipientId))return send(res,404,{error:'Esta cuenta ya no está disponible para chatear'});const savedItem=mod==='market'?{...item,status:['ACTIVE','RESERVED','SOLD'].includes(String(item.status||'').toUpperCase())?String(item.status).toUpperCase():'ACTIVE'}:item;const r=await pool.query('INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,$3,$4) RETURNING id',[randomUUID(),uid,mod,JSON.stringify(savedItem)]);return send(res,201,{ok:true,id:r.rows[0].id})}
   if(id&&!UUID.test(id))return send(res,400,{error:'Identificador inválido'});
   if(req.method==='DELETE'&&id){const r=await pool.query('DELETE FROM cryapp_module_records WHERE id=$1 AND owner_id=$2 AND module=$3',[id,uid,mod]);return send(res,r.rowCount?200:404,r.rowCount?{ok:true}:{error:'Registro no encontrado'})}
   if(req.method==='PATCH'&&id&&mod==='market'){

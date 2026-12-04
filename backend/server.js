@@ -42,7 +42,7 @@ const server = http.createServer(async (req, res) => {
     const moduleName = path.startsWith('/api/modules/') ? path.split('/').filter(Boolean)[2] : '';
     req.userId = uid;
     // CryAI exige Premium, igual que la ruta 'ai' del frontend.
-    const requiredPlan = path === '/api/ai/ask' ? 'premium' : moduleName === 'stats' ? 'premium' : path.startsWith('/api/modules/') ? 'pro' : 'free';
+    const requiredPlan = path === '/api/ai/ask' ? 'premium' : moduleName === 'stats' ? 'premium' : path.startsWith('/api/modules/') && !['presence','market_notices'].includes(moduleName) ? 'pro' : 'free';
     if (requiredPlan !== 'free') {
       try {
         const sub = await subscriptions.membership(uid);

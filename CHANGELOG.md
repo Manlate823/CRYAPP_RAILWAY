@@ -38,3 +38,10 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 ## 2026-12-03 — Contadores del Dashboard
 - Interfaz en railway-frontend (964340cc8894ba96e9dc46ac80b6f04abc54b8a3). Se retiró la animación que podía sobrescribir los valores y se independizó la carga de cada contador. Los errores muestran un guion y la opción de reintentar.
 - Prueba simulada: se verificaron registros existentes, conteo cero real, historial, respuesta lenta de Marketplace y error de estadísticas.
+
+## 2026-12-03 — Mensajes y notificaciones de publicaciones
+- Respaldo Git previo en backup/pre-mensajes-avisos-20261203-api y backup/pre-mensajes-avisos-20261203-web.
+- API en main: oculta cuentas eliminadas e inactivas en el directorio, bloquea consultas y envíos a ellas y carga conversaciones existentes. La presencia expira tras 45 segundos. El historial queda conservado.
+- Interfaz en railway-frontend (74c293df290077329e86fbd9da6c8b4dcaeadf27): estado verde o rojo, reloj del aviso, enlace a Marketplace según el plan, y marcado de avisos por cuenta y navegador.
+- Las cuentas activas de todos los planes reciben avisos dentro de la app sobre nuevas publicaciones de ejemplares de terceros. Se consultan hasta 100 publicaciones activas de los últimos 30 días, a partir del cambio.
+- Validación: sintaxis JavaScript y API simulada. Prueba autenticada entre dos cuentas pendiente.
