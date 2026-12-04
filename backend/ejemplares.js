@@ -70,16 +70,16 @@ function validDate(value) {
 }
 
 function validateFields(data, creating) {
-  if (creating && !Object.hasOwn(data, 'nombre')) return 'Nombre obligatorio';
+  if (creating) {
+    if (typeof data.codigo !== 'string' || !data.codigo.trim()) return 'El número de placa es obligatorio';
+    if (typeof data.color_placa !== 'string' || !data.color_placa.trim()) return 'El color de placa es obligatorio';
+  }
   if (!Object.keys(data).length) return 'No hay campos para guardar';
   for (const [field, value] of Object.entries(data)) {
     if (!EDITABLE_FIELDS.has(field)) return `Campo no permitido: ${field}`;
     if (Object.hasOwn(TEXT_FIELDS, field)) {
       if (value !== null && (typeof value !== 'string' || value.length > TEXT_FIELDS[field])) {
         return `Campo invalido: ${field}`;
-      }
-      if (field === 'nombre' && (typeof value !== 'string' || !value.trim())) {
-        return 'Nombre invalido';
       }
     } else if (field === 'fecha_nacimiento') {
       if (!validDate(value)) return 'Fecha de nacimiento invalida';
@@ -219,7 +219,8 @@ module.exports = function createEjemplares(pool) {
         const values = fields.map(field => {
           const value = data[field];
           if (field === 'estado') return value || 'activo';
-          if (field === 'nombre') return value.trim();
+          if (field === 'nombre') return value?.trim() || '';
+          if (field === 'codigo' || field === 'color_placa') return value.trim();
           return value === undefined || value === '' ? null : value;
         });
         const placeholders = fields.map((_, index) => `$${index + 2}`).join(', ');
@@ -247,6 +248,11 @@ module.exports = function createEjemplares(pool) {
           id
         );
         if (parentError) return reply(res, 400, { error: parentError });
+        for (const [field,label] of [['codigo','número de placa'],['color_placa','color de placa']]) {
+          if (Object.hasOwn(data,field) && current.rows[0][field]?.trim() && !data[field]?.trim()) {
+            return reply(res,400,{error:'El '+label+' es obligatorio'});
+          }
+        }
         const pairChanged = Object.hasOwn(data, 'padre_id') || Object.hasOwn(data, 'madre_id');
         if (pairChanged || Object.hasOwn(data, 'numero_cruce')) {
           const fatherId = Object.hasOwn(data, 'padre_id') ? data.padre_id : current.rows[0].padre_id;
@@ -257,7 +263,11 @@ module.exports = function createEjemplares(pool) {
           data.numero_cruce = cross.value;
         }
         const fields = Object.keys(data);
-        const values = fields.map(field => field === 'nombre' ? data[field].trim() : data[field]);
+        const values = fields.map(field => {
+          if (field === 'nombre') return data[field]?.trim() || '';
+          if (field === 'codigo' || field === 'color_placa') return data[field]?.trim() || null;
+          return data[field];
+        });
         const assignments = fields.map((field, index) => `${field} = $${index + 1}`).join(', ');
         const saved = await pool.query(
           `UPDATE ejemplares SET ${assignments} WHERE id = $${values.length + 1} AND usuario_id = $${values.length + 2} RETURNING *`,

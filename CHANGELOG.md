@@ -22,3 +22,10 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Pedigrí conserva el acceso para Intermedio y Premium. La identificación se muestra en pantalla y se conserva el formato PDF existente.
 - Pruebas: sintaxis de JavaScript, SHA-256 de la imagen original, lectura y edición, selección múltiple y aislamiento entre cuentas con dependencias simuladas.
 - API publicada en Railway. La prueba de guardado con una cuenta real queda por realizar.
+
+## 2026-12-03 — Registro de ejemplares por placa
+- Copias Git: backup/pre-registro-placa-20261203-api y backup/pre-registro-placa-20261203-web. Railway Hobby no permite copia manual del volumen de Postgres.
+- API en main: el alta requiere número y color de placa, con nombre opcional. Los registros anteriores sin placa siguen siendo editables. Se conserva su identificador interno.
+- Interfaz en railway-frontend (28b0c3f40a13fe6b4b43f582f0db650409891255): placa primero en fichas y selectores, opciones de cresta recuperadas de TrueNAS, Josco, Rubio/indio y Jabao/bulico. La importación CSV usa las mismas reglas.
+- Botones independientes para cámara trasera y galería, con vista previa y carga al mismo ejemplar al reintentar una foto.
+- Pruebas: sintaxis JavaScript, alta sin nombre, edición de registros anteriores, opciones heredadas y configuración de ambos controles de fotografía. Prueba física en móvil pendiente.
