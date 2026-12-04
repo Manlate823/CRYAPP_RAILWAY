@@ -1064,3 +1064,24 @@ button:not(:disabled):active{transform:scale(.985)}
 #content .cry-note-card header img{width:46px;height:46px;object-fit:cover;object-position:center 20%;border:1px solid #e5c17e;border-radius:50%}
 #content .cry-note-thumbs img{object-position:center 20%}
 @media(max-width:740px){#content>.cry-dash-cover{grid-template-columns:1fr}#content .cry-dash-cover .cry-dash-image{aspect-ratio:4/3;min-height:0}#content .cry-dash-copy{grid-template-columns:1fr}#content .cry-dash-copy>.cry-dash-bird-row{grid-column:1;grid-row:auto}#content .cry-dash-copy>.cry31-kpis{grid-column:1}}
+
+/* 2026-12-04: portada compacta, referencia visual */
+@media(min-width:741px){
+#content>.cry-dash-cover{grid-template-columns:minmax(0,.55fr) minmax(0,1.45fr);min-height:0;background:radial-gradient(ellipse at 28% 35%,#79182b 0,#491e29 32%,#202329 75%)}
+#content .cry-dash-cover .cry-dash-image{min-height:0;position:relative;overflow:hidden}
+#content .cry-dash-copy{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);grid-template-rows:auto auto auto auto;align-content:start;align-items:start;gap:6px 14px;padding:12px 16px}
+#content .cry-dash-copy>[data-dash-feature]{grid-column:1/-1;grid-row:1}
+#content .cry-dash-copy>.hero-actions{grid-column:1/-1;grid-row:2}
+#content .cry-dash-copy>.cry-cover-performance{grid-column:1;grid-row:3}
+#content .cry-dash-copy>.cry31-kpis{grid-column:1;grid-row:4;gap:4px}
+#content .cry-dash-copy>.cry-dash-bird-row{grid-column:2;grid-row:3/span 2;align-self:start}
+#content .cry-dash-copy .kpi-card{min-height:0;padding:5px 8px}
+#content .cry-dash-copy .kpi-card strong{font-size:1.2rem}
+#content .cry-dash-copy .cry-dash-summary{display:none}
+#content .cry-dash-copy .cry-dash-thumb{aspect-ratio:1.25}
+#content .cry-dash-copy .cry-dash-bird-meta{display:none}
+#content .cry-dash-copy>.cry-dash-sparks{grid-column:1/-1;grid-row:5}
+#content .cry-dash-sparks svg{height:34px}
+}
+#content .cry-dash-cover .cry-dash-image::before{content:"";position:absolute;inset:8%;opacity:.13;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 260'%3E%3Cg fill='none' stroke='%23d7c3a3' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M35 242 Q45 172 88 130 Q70 100 96 68 L85 43 107 51 114 22 131 48 153 32 154 61 Q180 64 185 89 L213 105 181 115 Q180 137 158 145 Q144 190 180 242 M88 130 Q115 153 145 151 M98 153 Q77 190 70 232 M118 164 Q101 204 98 243 M139 173 Q130 213 139 242'/%3E%3Ccircle cx='158' cy='88' r='5'/%3E%3Cpath d='M181 115 Q196 137 173 143'/%3E%3C/g%3E%3C/svg%3E")}
+#content .cry-dash-cover .cry-dash-image img{z-index:1}
