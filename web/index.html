@@ -63,6 +63,13 @@
 .cry-visual-detail{font-size:13px;color:#d9b544;margin:10px 0}
 @media(prefers-reduced-motion:reduce){#cryVisualSplash{display:none}#content>.panel,#content>.hero-pro,#content>.cry31-kpis,#cry31Monthly .cry31-bars span{animation:none}#arenaCards .arena-card,#app .navbtn{transition:none}#arenaCards .arena-card:hover{transform:none}}
 </style>
+<style>
+.connect-user .cry-presence.online{color:#4ade80!important}
+.connect-user .cry-presence.offline{color:#f87171!important}
+#notificationCenter .notification-item[data-kind="market"]{border-left:3px solid #d6a53a;text-align:left}
+#notificationCenter .notification-item time{display:block;margin-top:.35rem;color:#a9acb4;font-size:.72rem}
+#notificationCenter .notification-list{max-height:min(60vh,28rem);overflow:auto}
+</style>
 </head><body><div id="cryVisualSplash" aria-hidden="true"><img src="assets/CryApp_Logo_transparente.png" alt=""><span>CRYAPP</span></div>
 <div id="toast"></div>
 
@@ -112,7 +119,7 @@
  document.getElementById('landingBack')?.addEventListener('click',()=>{auth?.classList.add('hidden');landing?.classList.remove('hidden')});
 })();
 </script>
-<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261203-dashboard-contadores"></script><script>
+<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261203-mensajes-avisos"></script><script>
 document.addEventListener('click',function(event){
  const button=event.target.closest('[data-password-toggle]');if(!button)return;
  const input=button.closest('.cry-password-wrap')?.querySelector('input');if(!input)return;
