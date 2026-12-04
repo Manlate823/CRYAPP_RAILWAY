@@ -279,21 +279,26 @@ async function cryHeadCutout(bird){
   let box=null;
   if(crySubscription.plan==='premium'){try{const photo=await file64(new File([source],'ejemplar.jpg',{type:source.type||'image/jpeg'}),640,.65);box=(await api('ai.photoFocus',{photo}))?.box||null;}catch{}}
 
-  const focus=/^(\d{1,3}),(\d{1,3})$/.exec(bird.photoFocus||'');
-  const x=focus?Number(focus[1])/100:.5,y=focus?Number(focus[2])/100:.23;
-  const side=Math.min(bitmap.width,bitmap.height)*.42;
-  const sx=Math.max(0,Math.min(bitmap.width-side,x*bitmap.width-side*.5));
-  const sy=Math.max(0,Math.min(bitmap.height-side,y*bitmap.height-side*.38));
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
-  let left=sx,top=sy,w=side,h=side;
-  if(box){left=box.left*bitmap.width/100;top=box.top*bitmap.height/100;w=(box.right-box.left)*bitmap.width/100;h=(box.bottom-box.top)*bitmap.height/100;}
+  if(!box){bitmap.close();throw Error('No se detectó la cabeza y el cuello');}
+  const canvas=document.createElement('canvas');
+  let left=box.left*bitmap.width/100,top=box.top*bitmap.height/100,w=(box.right-box.left)*bitmap.width/100,h=(box.bottom-box.top)*bitmap.height/100;
+  if(w<8||h<8){bitmap.close();throw Error('Recorte inválido');}
   const scale=512/Math.max(w,h);canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
   canvas.getContext('2d').drawImage(bitmap,left,top,w,h,0,0,canvas.width,canvas.height);bitmap.close();
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
   cryCutoutModule ||= import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
   const {removeBackground}=await cryCutoutModule;
   const png=await removeBackground(blob,{output:{format:'image/png'}});
-  return URL.createObjectURL(png);
+  const cut=await createImageBitmap(png);
+  const c=document.createElement('canvas');c.width=cut.width;c.height=cut.height;
+  const ctx=c.getContext('2d');ctx.drawImage(cut,0,0);cut.close();
+  const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+  let l=c.width,t=c.height,r=-1,b=-1;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(pixels[(y*c.width+x)*4+3]>32){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y);}
+  if(r<l||b<t)throw Error('Segmentación vacía');
+  const out=document.createElement('canvas');out.width=r-l+1;out.height=b-t+1;
+  out.getContext('2d').drawImage(c,l,t,out.width,out.height,0,0,out.width,out.height);
+  return URL.createObjectURL(await new Promise(resolve=>out.toBlob(resolve,'image/png')));
  })();
  cryCutoutCache.set(key,task);
  task.catch(()=>cryCutoutCache.delete(key));
