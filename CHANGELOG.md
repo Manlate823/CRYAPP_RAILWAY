@@ -29,3 +29,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Interfaz en railway-frontend (28b0c3f40a13fe6b4b43f582f0db650409891255): placa primero en fichas y selectores, opciones de cresta recuperadas de TrueNAS, Josco, Rubio/indio y Jabao/bulico. La importación CSV usa las mismas reglas.
 - Botones independientes para cámara trasera y galería, con vista previa y carga al mismo ejemplar al reintentar una foto.
 - Pruebas: sintaxis JavaScript, alta sin nombre, edición de registros anteriores, opciones heredadas y configuración de ambos controles de fotografía. Prueba física en móvil pendiente.
+
+## 2026-12-03 — Foto de ejemplares y actividad del Dashboard
+- Interfaz en railway-frontend (b0871a63274cd1c127a527bba450f2b3ae8bf341). Se ocultan los selectores de archivo nativos y se conserva Cámara y Galería.
+- Actividad reciente carga los ejemplares en Básico y añade eventos en Intermedio y Premium. Admite fechas alternativas, conserva registros sin fecha y muestra un estado de error si falla la carga.
+- Registrar evento desde el Dashboard abre el formulario. Sintaxis JS y representación del historial probadas en aislamiento.
