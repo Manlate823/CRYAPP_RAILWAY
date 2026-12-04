@@ -277,9 +277,9 @@ async function cryHeadCutout(bird){
   const bitmap=await createImageBitmap(await response.blob());
   const focus=/^(\d{1,3}),(\d{1,3})$/.exec(bird.photoFocus||'');
   const x=focus?Number(focus[1])/100:.5,y=focus?Number(focus[2])/100:.23;
-  const side=Math.min(bitmap.width,bitmap.height)*.65;
+  const side=Math.min(bitmap.width,bitmap.height)*.42;
   const sx=Math.max(0,Math.min(bitmap.width-side,x*bitmap.width-side*.5));
-  const sy=Math.max(0,Math.min(bitmap.height-side,y*bitmap.height-side*.25));
+  const sy=Math.max(0,Math.min(bitmap.height-side,y*bitmap.height-side*.38));
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
   canvas.getContext('2d').drawImage(bitmap,sx,sy,side,side,0,0,512,512);bitmap.close();
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
