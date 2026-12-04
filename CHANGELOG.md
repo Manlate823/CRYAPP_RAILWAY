@@ -1,3 +1,6 @@
+# 2026-12-04 — Luxury emblema fijo
+- Desactiva segmentación dinámica en portada y utiliza provisionalmente el logo existente. Pendiente incorporar el retrato aportado por el usuario.
+
 # 2026-12-04 — Luxury iluminación
 - Bordes metálicos degradados, reflejos rojos, indicadores luminosos y tarjetas compactas. Pendiente imagen fija y validación visual.
 
