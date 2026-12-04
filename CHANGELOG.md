@@ -117,3 +117,7 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Respaldos verificados: backup/pre-fotos-completas-20261204-main y backup/pre-fotos-completas-20261204-web.
 - Web (c3c48c950322b3bec41354039cf44882cfa52263): mantiene el marco uniforme 4:3, muestra la foto sin recorte y recupera el logo de CryApp en ejemplares sin foto o con una imagen que no carga.
 - Sintaxis y reglas de encuadre comprobadas. Prueba visual con sesión pendiente.
+
+## 2026-12-04 — Logo ampliado en tarjetas sin foto
+- Web (17ff5d3961f3b25fa8181acfdfe44e2dfca771c8). Respaldos verificados: backup/pre-logo-marco-20261204-main y backup/pre-logo-marco-20261204-web.
+- El logo aprovecha todo el marco sin recorte. «Sin foto» queda como etiqueta superpuesta. Se verificó la regla CSS de tamaño y encuadre.
