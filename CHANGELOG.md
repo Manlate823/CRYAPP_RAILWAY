@@ -1,3 +1,7 @@
+# 2026-12-04 — Retrato destacado del Dashboard
+
+- Ampliación del retrato fijo, sobresaliendo por arriba de la tarjeta; ajuste adaptable a móviles. Sin cambios en API ni almacenamiento.
+
 # 2026-12-04 — Imagen fija del Dashboard
 
 - Imagen `fijo.png` desde el bucket existente mediante `/api/fotos/fijo.png`.
