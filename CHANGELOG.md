@@ -1,3 +1,6 @@
+# 2026-12-04 — PNG v5
+- Exige rectángulo anatómico válido antes de segmentar y ajusta el PNG a los píxeles visibles. Si falla conserva la foto original. Sin cambios de diseño. Pendiente validación real; PNG temporal.
+
 # 2026-12-04 — Dashboard v4
 - CryAI devuelve rectángulo de cabeza y cuello; frontend Premium lo solicita antes de segmentar, conserva proporciones y usa recorte heurístico si falla. Pendiente prueba real y persistencia.
 
