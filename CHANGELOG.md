@@ -1,3 +1,7 @@
+# 2026-12-04 — Ajuste de encuadre del retrato
+
+- Retrato alineado al borde inferior e izquierdo de su columna, sin invadir la columna de contenido; menor saliente superior.
+
 # 2026-12-04 — Retrato destacado del Dashboard
 
 - Ampliación del retrato fijo, sobresaliendo por arriba de la tarjeta; ajuste adaptable a móviles. Sin cambios en API ni almacenamiento.
