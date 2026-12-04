@@ -1,3 +1,6 @@
+# 2026-12-04 — Dashboard: recorte experimental
+- Segmentación en navegador con IMG.LY 1.7.0 desde CDN; PNG temporal en memoria, sin alterar originales. Recorte heurístico según foco; pendiente prueba real, persistencia y pedigrí. Fondo ilustrado y portada compacta. Dependencia externa y descarga de modelo requieren validación.
+
 # 2026-12-04 — Dashboard (rama de revisión)
 - Portada grafito, vino y dorado; galería integrada y bitácora inmediatamente debajo.
 - Gráficas de líneas de registros mensuales reales en planes con acceso a eventos.
