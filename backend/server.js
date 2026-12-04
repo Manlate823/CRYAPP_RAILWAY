@@ -35,14 +35,14 @@ const server = http.createServer(async (req, res) => {
   if (path.startsWith('/api/stripe/')) return stripe.handler(req,res);
   if (path.startsWith('/api/subscriptions/')) return subscriptions.handler(req,res);
   // Access is checked on the server for every authenticated module request.
-  if (path.startsWith('/api/modules/') || path === '/api/ai/ask' || path === '/api/ejemplares' || path.startsWith('/api/ejemplares/')) {
+  if (path.startsWith('/api/modules/') || (path === '/api/ai/ask' || path === '/api/ai/photo-focus') || path === '/api/ejemplares' || path.startsWith('/api/ejemplares/')) {
     let uid;
     try { uid = await subscriptions.identify(req); }
     catch { res.writeHead(401); return res.end(JSON.stringify({error:'Sesión inválida o cuenta desactivada'})); }
     const moduleName = path.startsWith('/api/modules/') ? path.split('/').filter(Boolean)[2] : '';
     req.userId = uid;
     // CryAI exige Premium, igual que la ruta 'ai' del frontend.
-    const requiredPlan = path === '/api/ai/ask' ? 'premium' : moduleName === 'stats' ? 'premium' : path.startsWith('/api/modules/') && !['presence','market_notices','dashboard_notes'].includes(moduleName) ? 'pro' : 'free';
+    const requiredPlan = (path === '/api/ai/ask' || path === '/api/ai/photo-focus') ? 'premium' : moduleName === 'stats' ? 'premium' : path.startsWith('/api/modules/') && !['presence','market_notices','dashboard_notes'].includes(moduleName) ? 'pro' : 'free';
     if (requiredPlan !== 'free') {
       try {
         const sub = await subscriptions.membership(uid);
@@ -85,7 +85,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (path === '/api/ai/ask') return await ai.handler(req, res);
+  if ((path === '/api/ai/ask' || path === '/api/ai/photo-focus')) return await ai.handler(req, res);
 
   if (path.startsWith('/api/modules/')) return await modules(req,res);
 
