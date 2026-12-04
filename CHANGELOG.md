@@ -1,3 +1,6 @@
+# 2026-12-04 — Luxury iluminación
+- Bordes metálicos degradados, reflejos rojos, indicadores luminosos y tarjetas compactas. Pendiente imagen fija y validación visual.
+
 # 2026-12-04 — Dashboard Luxury
 - Nueva distribución premium, indicadores separados, composición del plantel y próximos eventos con datos disponibles. Estilo negro, rojo y dorado. No se modificó navegación global. Pendiente validación visual.
 
