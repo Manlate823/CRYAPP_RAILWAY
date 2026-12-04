@@ -1,3 +1,6 @@
+# 2026-12-04 — Dashboard v3
+- Región de recorte reducida a 42% y centrada más arriba respecto al foco; sigue siendo heurística, no detección anatómica. Galería arriba, indicadores compactos y gráficas ampliadas. Pendiente prueba visual.
+
 # 2026-12-04 — Dashboard: recorte experimental
 - Segmentación en navegador con IMG.LY 1.7.0 desde CDN; PNG temporal en memoria, sin alterar originales. Recorte heurístico según foco; pendiente prueba real, persistencia y pedigrí. Fondo ilustrado y portada compacta. Dependencia externa y descarga de modelo requieren validación.
 
