@@ -1179,3 +1179,20 @@ button:not(:disabled):active{transform:scale(.985)}
 #content>.cry-dash-cover{margin-top:76px}
 #content .cry-dash-cover .cry-dash-image.cry-dash-fixed img{width:100%;height:calc(100% + 48px);inset:auto auto 0 0;transform:none;object-fit:contain!important;object-position:left bottom!important}
 @media(max-width:740px){#content>.cry-dash-cover{margin-top:48px}#content .cry-dash-cover .cry-dash-image.cry-dash-fixed img{height:calc(100% + 35px);object-position:center bottom!important}}
+
+/* Galería y métricas premium: encabezado horizontal y tarjetas legibles */
+#content .cry-dash-copy{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)!important;gap:12px!important}
+#content .cry-dash-copy>.cry-dash-bird-row{min-width:0;align-self:center}
+#content .cry-dash-copy .cry-dash-gallery{padding:10px!important;background:linear-gradient(145deg,#161719,#090b0c) padding-box,var(--lux-edge) border-box!important}
+#content .cry-dash-copy .cry-dash-gallery .toolbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:5px;margin:0 0 9px}
+#content .cry-dash-gallery .toolbar h3{display:flex;align-items:center;gap:5px;margin:0;color:#f6f1e9;font-size:clamp(.72rem,1.1vw,1rem);white-space:nowrap}
+#content .cry-dash-gallery .toolbar h3::before{content:"📷";font-size:1em}
+#content .cry-dash-copy .cry-dash-gallery .toolbar button{white-space:nowrap;flex:none;border-radius:20px;padding:4px 8px;font-size:.7rem;background:#181a1c;border:1px solid #514333}
+#content .cry-dash-gallery-grid{gap:5px}
+#content .cry-dash-copy .cry-dash-thumb{aspect-ratio:3/4;border:1px solid #b79a59;border-radius:9px}
+#content .cry-dash-copy .cry-dash-thumb img{object-fit:cover;object-position:center}
+#content .cry-dash-copy>.cry-cover-performance{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}
+#content .cry-cover-performance span{min-width:0;padding:9px 2px;font-size:clamp(.58rem,.85vw,.78rem);overflow-wrap:anywhere;gap:5px}
+#content .cry-cover-performance b{font-size:clamp(.95rem,1.65vw,1.6rem);white-space:nowrap}
+@media(min-width:741px) and (max-width:1150px){#content .cry-dash-copy>.cry-cover-performance{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:740px){#content .cry-dash-copy{grid-template-columns:minmax(0,1fr)!important}#content .cry-dash-gallery .toolbar h3{font-size:1rem}}
