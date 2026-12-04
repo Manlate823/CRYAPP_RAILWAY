@@ -229,7 +229,7 @@ async function dashboard(){
 
   const uname=esc(session?.user?.name||session?.user?.farmName||'Criador');
   contentEl.innerHTML=`<section class="hero-pro"><div><span class="eyebrow">CRYAPP • CENTRO DE CONTROL</span><h1>Bienvenido, ${uname}</h1><p>Todo tu criadero, rendimiento y genealogía en un solo lugar.</p><div class="hero-actions"><button onclick="route('birds')">＋ Nuevo ejemplar</button><button class="secondary" id="dashRegisterEvent">Registrar evento</button></div></div><div class="hero-user-card"><div class="hero-brand-logo"><img src="assets/CryApp_Logo_transparente.png" alt="CryApp" loading="eager" decoding="async"></div><div><small>MI CRIADERO</small><b>${esc(session?.user?.farmName||session?.user?.name||'Criadero CryApp')}</b><span>● Conectado · UI v${esc(C.UI_VERSION||C.WEB_VERSION)}</span></div></div></section>
-  <div class="cry31-section-label"><span>RESUMEN EN TIEMPO REAL</span><span>Datos de tu criadero</span></div><div class="grid dash-kpis premium-kpis cry31-kpis"><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.birds}"></span><div><small>Ejemplares</small><strong id="kBirds">0</strong><em>registrados</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.events}"></span><div><small>Eventos</small><strong id="kEvents">0</strong><em>historial</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.stats}"></span><div><small>Efectividad</small><strong id="kEff">0%</strong><em>rendimiento</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.market}"></span><div><small>Marketplace</small><strong id="kMarket">0</strong><em>publicaciones</em></div></div></div>
+  <div class="cry31-section-label"><span>RESUMEN EN TIEMPO REAL</span><span>Datos de tu criadero</span></div><div class="grid dash-kpis premium-kpis cry31-kpis"><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.birds}"></span><div><small>Ejemplares</small><strong id="kBirds">…</strong><em>registrados</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.events}"></span><div><small>Eventos</small><strong id="kEvents">…</strong><em>historial</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.stats}"></span><div><small>Efectividad</small><strong id="kEff">…</strong><em>rendimiento</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.market}"></span><div><small>Marketplace</small><strong id="kMarket">…</strong><em>publicaciones</em></div></div></div>
   <div id="dashNotice" class="dash-notice hidden"></div>
   <div class="dash-two"><div class="panel arena-panel"><div class="toolbar"><div><span class="eyebrow">CRYAPP ARENA</span><h3>Ejemplares destacados</h3></div><button class="secondary" onclick="route('birds')">Ver todos</button></div><div id="arenaCards" class="arena-cards"><div class="empty">Sincronizando ejemplares…</div></div></div><div class="panel"><span class="eyebrow">RESUMEN</span><h3>Estado del criadero</h3><div id="birdSummary" class="summary-list"><div><span>Gallos</span><b>0</b></div><div><span>Gallinas</span><b>0</b></div><div><span>Con fotografía</span><b>0</b></div></div></div></div>
   <div class="panel cry31-trend-panel"><div class="toolbar"><div><span class="eyebrow">EVOLUCIÓN DEL CRIADERO</span><h3>Actividad de los últimos 6 meses</h3></div><span class="pill">Registros reales</span></div><div id="cry31Monthly" class="cry31-monthly"><div class="empty">Cargando actividad…</div></div></div>
@@ -240,23 +240,38 @@ async function dashboard(){
    if(current==='events')document.getElementById('addEvent')?.click();
   };
   const $=id=>document.getElementById(id),setTxt=(id,v)=>{const e=$(id);if(e)e.textContent=v};
-  const safeItems=x=>Array.isArray(x?.items)?x.items:[];
-  const failures=[];
-  const get=async action=>{try{return await api(action)}catch(e){failures.push(e?.message||action);return {}}};
+  const safeItems=result=>Array.isArray(result?.items)?result.items:[];
   const recent=$('recentActivity');
-  const birdsRequest=get('birds.list'), eventsRequest=get('events.list');
+  const premium=crySubscription.plan==='premium';
+  const failures=[];
+  const loadMetric=async(action,id,format)=>{
+   try{
+    const result=await api(action);
+    const value=format(result);
+    if(value===null)throw Error('Respuesta incompleta');
+    if(recent.isConnected)setTxt(id,value);
+    return result;
+   }catch(error){
+    failures.push(action);
+    if(recent.isConnected)setTxt(id,'—');
+    return null;
+   }
+  };
+  const itemCount=result=>Array.isArray(result?.items)?result.items.length:null;
+  const birdsRequest=loadMetric('birds.list','kBirds',itemCount);
+  const eventsRequest=loadMetric('events.list','kEvents',itemCount);
+  const marketRequest=loadMetric('market.feed','kMarket',itemCount);
+  const statsRequest=premium?loadMetric('stats.summary','kEff',result=>Number.isFinite(result?.effectiveness)?result.effectiveness+'%':null):Promise.resolve(null);
+  if(!premium)setTxt('kEff','—');
   const historyRequest=Promise.all([birdsRequest,eventsRequest]).then(([birds,events])=>{
-   if(recent.isConnected)renderDashboardHistory(recent,safeItems(birds),safeItems(events),!Array.isArray(birds.items)||!Array.isArray(events.items));
+   if(recent.isConnected)renderDashboardHistory(recent,safeItems(birds),safeItems(events),!birds||!events);
   });
-  const [bs,ev,st,market]=await Promise.all([birdsRequest,eventsRequest,crySubscription.plan==='premium'?get('stats.summary'):null,get('market.feed'),historyRequest]);
+  const [bs,ev,st]=await Promise.all([birdsRequest,eventsRequest,statsRequest,marketRequest,historyRequest]);
   if(!recent.isConnected)return;
-  const birdsList=safeItems(bs), eventsList=safeItems(ev); cache.birds=birdsList;
-  setTxt('kBirds',birdsList.length);
-  setTxt('kEvents',eventsList.length);
-  setTxt('kMarket',safeItems(market).length);
-  setTxt('kEff',(Number(st?.effectiveness)||0)+'%');
+  const birdsList=safeItems(bs), eventsList=safeItems(ev);
+  if(bs)cache.birds=birdsList;
   const wins=Number(st?.wins)||0, losses=Number(st?.losses)||0, draws=Number(st?.draws)||0,total=Math.max(Number(st?.total)||wins+losses+draws,1);
-  $('performance').innerHTML=[['Victorias',wins],['Derrotas',losses],['Empates',draws]].map(x=>`<div class="statline"><span>${x[0]} <b>${x[1]}</b></span><div class="bar"><i style="width:${Math.max(0,Math.min(100,x[1]/total*100))}%"></i></div></div>`).join('');
+  $('performance').innerHTML=!st?'<div class="empty">'+(premium?'No se pudo cargar el rendimiento.':'Disponible en Premium.')+'</div>':[['Victorias',wins],['Derrotas',losses],['Empates',draws]].map(x=>`<div class="statline"><span>${x[0]} <b>${x[1]}</b></span><div class="bar"><i style="width:${Math.max(0,Math.min(100,x[1]/total*100))}%"></i></div></div>`).join('');
   const males=birdsList.filter(b=>/gallo/i.test(b?.sex||'')).length;
   $('birdSummary').innerHTML=`<div><span>Gallos</span><b>${males}</b></div><div><span>Gallinas</span><b>${Math.max(0,birdsList.length-males)}</b></div><div><span>Con fotografía</span><b>${birdsList.filter(x=>x?.photoUrl).length}</b></div>`;
   const monthlyNode=$('cry31Monthly');
@@ -302,7 +317,7 @@ async function dashboard(){
     render();
   }else if(arena){arena.innerHTML='<div class="empty">Registra ejemplares para verlos destacados aquí.</div>';}
 
-  if(failures.length){const n=$('dashNotice');n.classList.remove('hidden');n.innerHTML='<b>Dashboard cargado en modo seguro.</b> Algunas consultas del servidor no respondieron. <button id="dashRetry" class="secondary">Reintentar sincronización</button>';$('dashRetry').onclick=()=>route('dashboard')}
+  if(failures.length){const n=$('dashNotice');n.classList.remove('hidden');n.innerHTML='<b>Algunos datos no están disponibles.</b> Vuelve a intentar la sincronización. <button id="dashRetry" class="secondary">Reintentar sincronización</button>';$('dashRetry').onclick=()=>route('dashboard')}
 }
 async function birds(){
   contentEl.innerHTML=`<div class="panel"><div class="toolbar"><div><h3 class="section-title">Mis ejemplares</h3><span class="muted">Fotos, identidad y genealogía.</span></div><button id="newBird">+ Nuevo ejemplar</button></div><section class="bird-bulk panel"><div class="bird-bulk-head"><div><h3>Registro por Excel</h3><p class="muted">Descarga la plantilla Excel, complétala y guárdala como CSV UTF-8 para subir hasta 10 ejemplares a la vez.</p></div><button type="button" id="downloadBirdTemplate" class="secondary">Descargar plantilla Excel</button></div><div class="bird-bulk-fields"><label class="field"><span>Hoja completada (CSV UTF-8)</span><input id="birdCsvFile" type="file" accept=".csv,text/csv"></label><label class="field"><span>Fotografías (opcional)</span><input id="birdBulkPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="muted">Opcional para archivos CSV que incluyan la columna foto_archivo.</small></label></div><div id="birdBulkStatus" class="muted" role="status">La plantilla ofrece 10 filas. Usa Gallo o Gallina en Sexo; las fotos son opcionales si tu CSV incluye foto_archivo.</div><div id="birdBulkPreview"></div><button type="button" id="importBirdsBtn" disabled>Registrar ejemplares</button></section><div id="birdForm"></div><div id="birdList">${skeletonCards(4)}</div></div>`;

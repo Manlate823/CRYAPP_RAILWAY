@@ -112,7 +112,7 @@
  document.getElementById('landingBack')?.addEventListener('click',()=>{auth?.classList.add('hidden');landing?.classList.remove('hidden')});
 })();
 </script>
-<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261203-dashboard-historial"></script><script>
+<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261203-dashboard-contadores"></script><script>
 document.addEventListener('click',function(event){
  const button=event.target.closest('[data-password-toggle]');if(!button)return;
  const input=button.closest('.cry-password-wrap')?.querySelector('input');if(!input)return;
@@ -131,15 +131,6 @@ document.addEventListener('click',function(event){
  const content=document.getElementById('content'),app=document.getElementById('app');
  if(!content||!app)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const seen=new WeakMap();
- function animate(el){
-  const raw=el.textContent.trim(),m=/^(\d+(?:\.\d+)?)(%?)$/.exec(raw);
-  if(!m||seen.get(el)===raw)return;
-  seen.set(el,raw);if(reduced.matches||Number(m[1])===0)return;
-  const target=Number(m[1]),digits=(m[1].split('.')[1]||'').length;
-  let start;const frame=t=>{if(!el.isConnected||seen.get(el)!==raw)return;start??=t;const p=Math.min(1,(t-start)/650);el.textContent=p===1?raw:(target*(1-Math.pow(1-p,3))).toFixed(digits)+m[2];if(p<1)requestAnimationFrame(frame)};
-  requestAnimationFrame(frame);
- }
  function charts(){
   const chart=content.querySelector('#cry31Monthly .cry31-chart');
   if(!chart||chart.dataset.visualReady)return;
@@ -154,11 +145,11 @@ document.addEventListener('click',function(event){
  }
  let pending=false;
  const observer=new MutationObserver(records=>{
-  if(!records.some(r=>r.type==='childList'&&!(r.target instanceof Element&&r.target.closest('.cry-visual-detail'))&&!(r.target instanceof Element&&seen.has(r.target))))return;
-  if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;content.querySelectorAll('.cry31-kpis .kpi-card strong,#birdSummary b').forEach(animate);charts()});
+  if(!records.some(r=>r.type==='childList'&&!(r.target instanceof Element&&r.target.closest('.cry-visual-detail'))))return;
+  if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;charts()});
  });
  observer.observe(content,{childList:true,subtree:true});
- content.querySelectorAll('.cry31-kpis .kpi-card strong,#birdSummary b').forEach(animate);charts();
+ charts();
  const splash=document.getElementById('cryVisualSplash');
  if(splash){const hide=()=>splash.remove();if(reduced.matches)hide();else setTimeout(hide,650)}
 })();
