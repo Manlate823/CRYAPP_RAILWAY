@@ -931,3 +931,21 @@ button:not(:disabled):active{transform:scale(.985)}
 #content #birdList .cry260-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 13px 13px;margin:0}
 #content #birdList .cry260-card-actions button{min-width:0;padding:6px;font-size:.75rem}
 @media(max-width:380px){#content #birdList .bird-cards{grid-template-columns:1fr!important}}
+
+/* Ocultar temporalmente la importación masiva. */
+#content .bird-bulk{display:none!important}
+
+#content .bird-upload-zone .actions{display:flex;flex-wrap:wrap;gap:12px}
+#content #birdCameraButton,#content #birdGalleryButton{
+ min-height:58px;padding:14px 24px;border:1px solid #ffbd77;border-radius:999px;
+ background:linear-gradient(108deg,#b6091a 0%,#d51a23 55%,#e89b28 100%);
+ box-shadow:0 5px 22px #df592b66,inset 0 1px 2px #fff6;color:#fff;
+ font-size:clamp(.97rem,2vw,1.12rem);font-weight:800;line-height:1.25;
+ text-shadow:0 2px 3px #50110a90;
+ transition:box-shadow .18s ease,filter .18s ease,transform .18s ease;
+}
+#content #birdCameraButton:hover,#content #birdGalleryButton:hover{filter:brightness(1.1);transform:translateY(-2px);box-shadow:0 7px 28px #df592b8c}
+#content #birdCameraButton:active,#content #birdGalleryButton:active{transform:translateY(0);filter:brightness(.96)}
+#content #birdCameraButton:focus-visible,#content #birdGalleryButton:focus-visible{outline:2px solid #ffe1a2;outline-offset:3px}
+@media(max-width:560px){#content .bird-upload-zone .actions{display:grid;grid-template-columns:minmax(0,1fr)}#content #birdCameraButton,#content #birdGalleryButton{width:100%}}
+@media(prefers-reduced-motion:reduce){#content #birdCameraButton,#content #birdGalleryButton{transition:none}#content #birdCameraButton:hover,#content #birdGalleryButton:hover{transform:none}}
