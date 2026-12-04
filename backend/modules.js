@@ -19,6 +19,44 @@ module.exports=function(pool){
   let user;try{user=jwt.verify(m[1],process.env.JWT_SECRET,{algorithms:['HS256']})}catch{return send(res,401,{error:'Sesión inválida'})}
   const uid=user.sub;if(!UUID.test(uid))return send(res,401,{error:'Usuario inválido'});
   await init();const parts=new URL(req.url,'http://localhost').pathname.split('/').filter(Boolean);const mod=parts[2],id=parts[3];
+  if(mod==='chick_marks'&&['GET','PUT'].includes(req.method)){
+   if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id||''))return send(res,400,{error:'Identificador de ejemplar inválido'});
+   const birdId=id.toLowerCase();
+   const owned=await pool.query('SELECT id FROM ejemplares WHERE id=$1 AND usuario_id=$2',[birdId,uid]);
+   if(!owned.rowCount)return send(res,404,{error:'Ejemplar no encontrado'});
+   const lookup=`SELECT id,payload FROM cryapp_module_records WHERE module='chick_marks' AND owner_id=$1 AND payload->>'birdId'=$2 AND payload->>'recordType'='mark' ORDER BY created_at DESC,id DESC LIMIT 1`;
+   if(req.method==='GET'){
+    const result=await pool.query(lookup,[uid,birdId]);
+    return send(res,200,{ok:true,item:result.rows[0]?.payload||null});
+   }
+   const {item}=await body(req);
+   const fields=['chickPlate','fatherPlate','motherPlate','line','markShape','markColor'];
+   const locations=['Pata derecha adentro','Pata derecha afuera','Pata izquierda adentro','Pata izquierda afuera','Nariz derecha','Nariz izquierda'];
+   if(!item||!fields.every(key=>typeof item[key]==='string'&&item[key].length<=120)||!Array.isArray(item.locations)||!item.locations.length||item.locations.length>locations.length||!item.locations.every(location=>locations.includes(location))){
+    return send(res,400,{error:'Datos de marcación inválidos'});
+   }
+   const payload=Object.fromEntries(fields.map(key=>[key,item[key].trim()]));
+   payload.recordType='mark';
+   payload.birdId=birdId;
+   payload.locations=[...new Set(item.locations)];
+   payload.location=payload.locations[0];
+   const client=await pool.connect();
+   try{
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[uid,birdId]);
+    const existing=(await client.query(lookup,[uid,birdId])).rows[0];
+    if(existing){
+     await client.query("UPDATE cryapp_module_records SET payload=$1 WHERE id=$2 AND owner_id=$3 AND module='chick_marks'",[JSON.stringify(payload),existing.id,uid]);
+    }else{
+     await client.query("INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,'chick_marks',$3)",[randomUUID(),uid,JSON.stringify(payload)]);
+    }
+    await client.query('COMMIT');
+    return send(res,200,{ok:true,item:payload});
+   }catch(error){
+    await client.query('ROLLBACK').catch(()=>{});
+    throw error;
+   }finally{client.release()}
+  }
   if(mod==='crosses'&&req.method==='GET'){
    const r=await pool.query(`SELECT c.id,c.numero_cruce,c.padre_id,c.madre_id,c.fecha_cruce,c.huevos,c.fertiles,c.nacidos,c.fecha_registro,p.nombre AS padre_nombre,p.codigo AS padre_codigo,m.nombre AS madre_nombre,m.codigo AS madre_codigo FROM cryapp_breeding_crosses c JOIN ejemplares p ON p.id=c.padre_id AND p.usuario_id=c.owner_id JOIN ejemplares m ON m.id=c.madre_id AND m.usuario_id=c.owner_id WHERE c.owner_id=$1 ORDER BY c.fecha_cruce DESC,c.fecha_registro DESC`,[uid]);
    return send(res,200,{ok:true,items:r.rows.map(x=>({crossId:x.id,crossNumber:x.numero_cruce,fatherId:x.padre_id,motherId:x.madre_id,fatherName:x.padre_nombre||x.padre_codigo||'Gallo',motherName:x.madre_nombre||x.madre_codigo||'Gallina',crossDate:x.fecha_cruce,eggs:x.huevos,fertile:x.fertiles,born:x.nacidos,createdAt:x.fecha_registro}))});
