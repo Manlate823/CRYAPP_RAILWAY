@@ -50,3 +50,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web: c5a9ecedd1a7e315d8caa188ec616b5c9064ea99. Respaldo previo: backup/pre-diseno-chat-20261203-web.
 - Directorio compacto, presencia, conversaciones en grafito y rojo oscuro, y navegación en una sola vista por vez en móvil. Se conserva el flujo de texto y perfiles.
 - Se descartan respuestas de un hilo anterior si el usuario cambia de conversación. Sintaxis JS validada. Prueba visual autenticada pendiente.
+
+## 2026-12-03 — Desplazamiento, móvil y emojis en Mensajes
+- Web: 6c4f2f46643127580e48fd40e8fbb2948de26933. Respaldo: backup/pre-chat-movil-emojis-20261203-web.
+- Desplazamiento independiente en la lista de contactos, posición preservada al actualizar la presencia, chat móvil ajustado al área visible del teclado y selector de emojis en el campo de texto.
+- Sintaxis JavaScript comprobada. Prueba en un teléfono físico pendiente.
