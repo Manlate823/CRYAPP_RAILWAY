@@ -34,6 +34,16 @@ module.exports=function(pool){
    message_id uuid PRIMARY KEY REFERENCES cryapp_module_records(id) ON DELETE CASCADE,
    mime text NOT NULL, data bytea NOT NULL CHECK(octet_length(data)<=750000)
   )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_market_follow (
+   user_id uuid NOT NULL, listing_id uuid NOT NULL, title text NOT NULL, followed_at timestamptz NOT NULL DEFAULT now(),
+   PRIMARY KEY(user_id,listing_id)
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS cryapp_market_follow_listing ON cryapp_market_follow(listing_id)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_market_changes (
+   id uuid PRIMARY KEY, listing_id uuid NOT NULL, title text NOT NULL,
+   before_data jsonb NOT NULL, after_data jsonb NOT NULL, changed_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS cryapp_market_changes_listing ON cryapp_market_changes(listing_id,changed_at DESC)');
   await pool.query(`CREATE INDEX IF NOT EXISTS cryapp_module_records_lookup ON cryapp_module_records(module,created_at DESC)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_message_reads (
    reader_id uuid NOT NULL, peer_id uuid NOT NULL, last_at timestamptz NOT NULL, last_id uuid NOT NULL,
@@ -124,6 +134,38 @@ module.exports=function(pool){
    return send(res,200,{ok:true,wins,losses,draws,total:results.length,effectiveness:results.length?Math.round(wins/results.length*100):0});
   }
   if(mod==='presence'&&req.method==='POST'){await pool.query('INSERT INTO cryapp_presence(user_id,last_seen) VALUES($1,now()) ON CONFLICT(user_id) DO UPDATE SET last_seen=now()',[uid]);return send(res,200,{ok:true});}
+  if(mod==='market_follow'&&req.method==='GET'&&!id){
+   const result=await pool.query(`SELECT f.listing_id,f.title,f.followed_at,r.owner_id,r.payload,r.created_at,e.foto AS bird_photo_url
+    FROM cryapp_market_follow f
+    LEFT JOIN cryapp_module_records r ON r.id=f.listing_id AND r.module='market'
+    LEFT JOIN ejemplares e ON e.id::text=r.payload->>'birdId' AND e.usuario_id=r.owner_id
+    WHERE f.user_id=$1 ORDER BY f.followed_at DESC`,[uid]);
+   return send(res,200,{ok:true,items:result.rows.map(row=>({
+    title:row.title,...row.payload,listingId:row.listing_id,userId:row.owner_id,createdAt:row.created_at,
+    birdPhotoUrl:row.bird_photo_url||'',status:row.owner_id?(row.payload?.status||'ACTIVE'):'REMOVED',following:true
+   }))});
+  }
+  if(mod==='market_follow'&&['PUT','DELETE'].includes(req.method)){
+   if(!CHAT_ID.test(id||''))return send(res,400,{error:'Publicación inválida'});
+   if(req.method==='DELETE'){
+    await pool.query('DELETE FROM cryapp_market_follow WHERE listing_id=$1 AND user_id=$2',[id,uid]);
+   }else{
+    const result=await pool.query(`INSERT INTO cryapp_market_follow(user_id,listing_id,title)
+     SELECT $2,id,coalesce(nullif(payload->>'title',''),'Publicación') FROM cryapp_module_records
+     WHERE id=$1 AND module='market' AND owner_id<>$2
+     ON CONFLICT(user_id,listing_id) DO UPDATE SET title=excluded.title RETURNING listing_id`,[id,uid]);
+    if(!result.rowCount)return send(res,404,{error:'Publicación no disponible para seguimiento'});
+   }
+   return send(res,200,{ok:true,following:req.method==='PUT'});
+  }
+  if(mod==='market_changes'&&req.method==='GET'&&!id){
+   const result=await pool.query(`SELECT c.* FROM cryapp_market_follow f JOIN cryapp_market_changes c ON c.listing_id=f.listing_id
+    WHERE f.user_id=$1 AND c.changed_at>=f.followed_at AND c.changed_at>=now()-interval '30 days'
+    ORDER BY c.changed_at DESC,c.id DESC LIMIT 100`,[uid]);
+   return send(res,200,{ok:true,items:result.rows.map(row=>({
+    id:row.id,listingId:row.listing_id,title:row.title,before:row.before_data,after:row.after_data,createdAt:row.changed_at
+   }))});
+  }
   if(mod==='market_notices'&&req.method==='GET'){
    const result=await pool.query(`
     SELECT r.id,r.created_at,r.payload->>'title' AS title,u.nombre AS publisher
@@ -248,12 +290,46 @@ module.exports=function(pool){
    return send(res,201,{ok:true,id:r.rows[0].id});
   }
   if(id&&!UUID.test(id))return send(res,400,{error:'Identificador inválido'});
+  if(req.method==='DELETE'&&id&&mod==='market'){
+   const result=await pool.query(`WITH removed AS (
+     DELETE FROM cryapp_module_records WHERE id=$1 AND owner_id=$2 AND module='market' RETURNING id,payload
+    ), notice AS (
+     INSERT INTO cryapp_market_changes(id,listing_id,title,before_data,after_data)
+     SELECT $3,id,coalesce(payload->>'title','Publicación'),
+      jsonb_build_object('status',coalesce(upper(payload->>'status'),'ACTIVE')),
+      jsonb_build_object('status','REMOVED') FROM removed
+    ) SELECT id FROM removed`,[id,uid,randomUUID()]);
+   return send(res,result.rowCount?200:404,result.rowCount?{ok:true}:{error:'Publicación no encontrada'});
+  }
   if(req.method==='DELETE'&&id){const r=await pool.query('DELETE FROM cryapp_module_records WHERE id=$1 AND owner_id=$2 AND module=$3',[id,uid,mod]);return send(res,r.rowCount?200:404,r.rowCount?{ok:true}:{error:'Registro no encontrado'})}
+  async function updateMarket(patch){
+   return pool.query(`WITH previous AS MATERIALIZED (
+      SELECT id,payload FROM cryapp_module_records WHERE id=$2 AND owner_id=$3 AND module='market' FOR UPDATE
+    ), updated AS (
+      UPDATE cryapp_module_records m SET payload=p.payload||$1::jsonb FROM previous p WHERE m.id=p.id
+      RETURNING m.id,p.payload AS old_payload,m.payload AS new_payload
+    ), data AS (
+      SELECT id,coalesce(new_payload->>'title','Publicación') AS title,
+       jsonb_build_object('status',coalesce(upper(old_payload->>'status'),'ACTIVE'),
+        'price',CASE WHEN (old_payload->>'price') ~ '^[0-9]+([.][0-9]+)?$' THEN nullif((old_payload->>'price')::numeric,0) END,
+        'currency',coalesce(old_payload->>'currency','DOP')) AS before_data,
+       jsonb_build_object('status',coalesce(upper(new_payload->>'status'),'ACTIVE'),
+        'price',CASE WHEN (new_payload->>'price') ~ '^[0-9]+([.][0-9]+)?$' THEN nullif((new_payload->>'price')::numeric,0) END,
+        'currency',coalesce(new_payload->>'currency','DOP')) AS after_data
+      FROM updated
+    ), notice AS (
+      INSERT INTO cryapp_market_changes(id,listing_id,title,before_data,after_data)
+      SELECT $4,id,title,before_data,after_data FROM data
+      WHERE before_data->'status' IS DISTINCT FROM after_data->'status'
+       OR before_data->'price' IS DISTINCT FROM after_data->'price'
+       OR (after_data->>'price' IS NOT NULL AND before_data->'currency' IS DISTINCT FROM after_data->'currency')
+    ) SELECT id FROM updated`,[JSON.stringify(patch),id,uid,randomUUID()]);
+  }
   if(req.method==='PATCH'&&id&&mod==='market'){
    const b=await body(req);
    if(Object.prototype.hasOwnProperty.call(b,'status')){
     if(!['ACTIVE','RESERVED','SOLD'].includes(b.status))return send(res,400,{error:'Estado inválido'});
-    const r=await pool.query("UPDATE cryapp_module_records SET payload=jsonb_set(payload,'{status}',to_jsonb($1::text)) WHERE id=$2 AND owner_id=$3 AND module='market'",[b.status,id,uid]);return send(res,r.rowCount?200:404,r.rowCount?{ok:true}:{error:'Publicación no encontrada'});
+    const r=await updateMarket({status:b.status});return send(res,r.rowCount?200:404,r.rowCount?{ok:true}:{error:'Publicación no encontrada'});
    }
    const item=b.item,types=['VENTA','REPRODUCCION','HUEVOS','ALIMENTOS','ACCESORIOS','EQUIPOS'];
    if(!item||typeof item!=='object'||Array.isArray(item))return send(res,400,{error:'Datos inválidos'});
@@ -267,7 +343,7 @@ module.exports=function(pool){
    const birdId=item.birdId||'';
    if(birdId&&!UUID.test(birdId))return send(res,400,{error:'Ejemplar inválido'});
    const saved={...item,title:item.title.trim(),price,birdId,currency:'USD'};
-   const r=await pool.query("UPDATE cryapp_module_records SET payload=payload||$1::jsonb WHERE id=$2 AND owner_id=$3 AND module='market' RETURNING id",[JSON.stringify(saved),id,uid]);
+   const r=await updateMarket(saved);
    return send(res,r.rowCount?200:404,r.rowCount?{ok:true,id:r.rows[0].id}:{error:'Publicación no encontrada'});
   }
   return send(res,405,{error:'Método no permitido'});

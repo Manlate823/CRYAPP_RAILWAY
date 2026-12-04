@@ -101,3 +101,9 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (04f7ede9e070645922d9ad8ac820be820b623b11): selección de foto, grabación de voz de hasta un minuto, vista previa y opción de quitar antes de enviar.
 - API: el mensaje y el adjunto se guardan juntos. Los archivos tienen un límite de 750 KB, quedan en Postgres y se entregan sin caché exclusivamente a los participantes autenticados.
 - Validación simulada: formatos válidos e inválidos, adjunto sin texto, lectura de ambos participantes y rechazo de una tercera cuenta. Micrófono y entrega entre cuentas reales pendientes.
+
+## 2026-12-04 — Seguimiento de publicaciones en Marketplace
+- Respaldos verificados: backup/pre-seguimiento-marketplace-20261204-api y backup/pre-seguimiento-marketplace-20261204-web.
+- Web (d1903701b026db8e1695c8585ea53c1175478729): corazón para seguir o dejar de seguir, filtro Seguimiento y avisos en la campana para cambios de precio, moneda y disponibilidad. Incluye anuncios retirados.
+- API: guarda el seguimiento por cuenta y registra cambios junto a la edición o eliminación de la publicación. Las notificaciones se consultan desde la fecha de seguimiento, hasta 30 días atrás.
+- Pruebas simuladas: seguir, dejar de seguir, aislar avisos por cuenta, cambios de precio y estado. Prueba real entre comprador y vendedor pendiente.
