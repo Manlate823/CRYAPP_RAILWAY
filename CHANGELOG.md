@@ -72,3 +72,9 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - API: identifica al usuario autenticado, restringe las filas a ambos participantes, elimina el listado genérico de mensajes y desactiva el caché de respuestas privadas.
 - Web (b8d36f5dd78e0aaf146869a32165430747b8d1af): verifica sesión, destinatario y remitente antes de dibujar mensajes. Limpia la conversación abierta si cambia la sesión en otra pestaña.
 - Tres cuentas simuladas: solo participantes, aislamiento entre conversaciones y rechazo de identidad incoherente. Verificación con cuentas reales pendiente.
+
+## 2026-12-03 — Historial por ejemplar
+- Web (38fb2f64fd0f1db6e3af714a617afdf0c9ca8113). Respaldos previos: backup/pre-historial-ejemplar-20261203-web y backup/pre-historial-ejemplar-20261203-main.
+- Historial dentro de la ficha y acceso autenticado desde el QR. Reúne fechas, placa actual, observaciones, cruces disponibles y fichas de salud guardadas por la cuenta en el navegador. Enlaces a galería y QR.
+- Las nuevas entradas de salud se vinculan por ID del ejemplar. Los cambios anteriores de placa carecen de registro de auditoría.
+- Sintaxis y orden cronológico comprobados con datos simulados. Se formalizó en AGENTS.md la obligación de respaldar cada rama antes de editar.
