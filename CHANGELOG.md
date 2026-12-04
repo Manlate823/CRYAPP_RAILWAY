@@ -121,3 +121,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 ## 2026-12-04 — Logo ampliado en tarjetas sin foto
 - Web (17ff5d3961f3b25fa8181acfdfe44e2dfca771c8). Respaldos verificados: backup/pre-logo-marco-20261204-main y backup/pre-logo-marco-20261204-web.
 - El logo aprovecha todo el marco sin recorte. «Sin foto» queda como etiqueta superpuesta. Se verificó la regla CSS de tamaño y encuadre.
+
+## 2026-12-04 — Botones de fotografía y bloque Excel
+- Web (dac20c3d47a956b6edb31d2dd92ef84805ebe4c9). Respaldos verificados: backup/pre-botones-foto-20261204-main y backup/pre-botones-foto-20261204-web.
+- Se oculta temporalmente el registro por Excel mediante CSS. Cámara y galería ganan tamaño, degradado rojo y dorado, resplandor y distribución a una columna en móvil.
+- Selectores contrastados con el formulario existente. Revisión visual autenticada pendiente.
