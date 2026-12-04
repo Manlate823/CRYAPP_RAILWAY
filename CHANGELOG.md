@@ -131,3 +131,7 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (688d0e1672ac64f21789e4dbd1448990fdb9413e). Respaldos verificados: backup/pre-diseno-formulario-20261204-main y backup/pre-diseno-formulario-20261204-web.
 - Vista previa de foto y datos en columnas para escritorio. En móvil aparecen apilados. Campos agrupados en identidad, características y linaje; cámara y galería conservan su énfasis visual.
 - Sintaxis JavaScript verificada. Revisión visual autenticada pendiente.
+
+## 2026-12-04 — Verificación previa de solicitudes
+- Regla en AGENTS.md de main y railway-frontend: revisar código, bitácora y versión desplegada cuando corresponda antes de editar. Confirmar lo que ya existe y completar solo lo pendiente.
+- Respaldos verificados: backup/pre-regla-verificacion-20261204-main y backup/pre-regla-verificacion-20261204-web. Cambio de documentación.
