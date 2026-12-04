@@ -253,47 +253,24 @@ function renderDashboardHistory(node,birds,events,failed=false){
  ].map(item=>({...item,time:Date.parse(item.date)})).sort((a,b)=>(b.time||0)-(a.time||0)).slice(0,7);
  node.innerHTML=recent.length?recent.map(item=>`<div class="activity"><span>${esc(item.label)}</span><small>${Number.isFinite(item.time)?new Date(item.time).toLocaleString('es-DO'):'Sin fecha'}</small></div>`).join(''):`<div class="empty">${failed?'No se pudo cargar la actividad.':'Aún no hay actividad.'}</div>`;
 }
-function latestDashboardBirds(birds){
- return birds.filter(bird=>bird?.birdId).slice().sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0)).slice(0,6);
-}
-function renderDashboardBirds(container,birds,failed=false){
- if(!container?.isConnected)return;
- const recent=latestDashboardBirds(birds);
- const logo='assets/CryApp_Logo_transparente.png';
- container.innerHTML=recent.length?recent.map(bird=>`<button type="button" class="dash-bird-item" data-recent-bird="${esc(bird.birdId)}" title="${esc(birdIdentity(bird))}">
-  <span class="dash-bird-thumb"><img loading="lazy" decoding="async" src="${esc(bird.photoUrl||logo)}" alt="" onerror="this.onerror=null;this.src='assets/CryApp_Logo_transparente.png'"></span>
-  <span class="dash-bird-copy"><strong>${esc(bird.plate?'#'+bird.plate:'Sin placa')}</strong><span>${esc(bird.name||bird.plumage||bird.plateColor||bird.sex||'Ejemplar')}</span></span>
-  <span class="dash-bird-arrow" aria-hidden="true">›</span>
- </button>`).join(''):`<p class="empty">${failed?'No se pudieron cargar los ejemplares.':'Aún no tienes ejemplares registrados.'}</p>`;
- container.onclick=event=>{
-  const item=event.target.closest('[data-recent-bird]');
-  if(!item)return;
-  const bird=recent.find(value=>value.birdId===item.dataset.recentBird);
-  if(bird)openBirdProfile(bird);
- };
-}
 async function dashboard(){
-  if(crySubscription.plan==='free'){contentEl.innerHTML=`<section class="hero-pro cry-dashboard-hero"><div><span class="eyebrow">PLAN BÁSICO</span><h1>Bienvenido a CryApp</h1><p>Consulta tus ejemplares y la actividad de tu cuenta.</p><div class="hero-actions"><button onclick="route('subscriptions')">Ver planes Intermedio y Premium</button><button class="secondary" onclick="route('birds')">Mis ejemplares</button><button class="secondary" onclick="route('profile')">Mi perfil</button></div></div></section><section class="panel dash-recent-panel"><div class="toolbar"><h3>Últimos ejemplares</h3><button type="button" class="secondary" onclick="route('birds')">Ver todos</button></div><div id="dashRecentBirds" class="dash-recent-grid" aria-live="polite"><div class="empty">Cargando ejemplares…</div></div></section><div class="panel"><div class="toolbar"><div><span class="eyebrow">HISTORIAL</span><h3>Actividad reciente</h3></div></div><div id="recentActivity" aria-live="polite"><div class="empty">Cargando actividad…</div></div></div>`;
+  if(crySubscription.plan==='free'){contentEl.innerHTML=`<section class="hero-pro"><div><span class="eyebrow">CRYAPP BÁSICO</span><h1>Bienvenido a CryApp</h1><p>Tu cuenta está activa. Desbloquea las herramientas de tu criadero con una suscripción.</p><div class="hero-actions"><button onclick="route('subscriptions')">Ver planes Intermedio y Premium</button><button class="secondary" onclick="route('birds')">Mis ejemplares</button><button class="secondary" onclick="route('profile')">Mi perfil</button></div></div></section><div class="panel cry-paywall"><h3>🔒 Herramientas Premium</h3><p>Puedes registrar ejemplares y consultar el árbol genealógico básico. Las herramientas avanzadas requieren una suscripción activa.</p><button onclick="route('subscriptions')">Desbloquear CryApp</button></div><div class="panel"><div class="toolbar"><div><span class="eyebrow">HISTORIAL</span><h3>Actividad reciente</h3></div></div><div id="recentActivity" aria-live="polite"><div class="empty">Cargando actividad…</div></div></div>`;
    const recent=document.getElementById('recentActivity');
    try{
     const result=await api('birds.list');
-    if(recent.isConnected){const items=Array.isArray(result?.items)?result.items:[];cache.birds=items;renderDashboardHistory(recent,items,[]);renderDashboardBirds(document.getElementById('dashRecentBirds'),items)}
-   }catch(error){if(recent.isConnected){renderDashboardHistory(recent,[],[],true);renderDashboardBirds(document.getElementById('dashRecentBirds'),[],true)}}
+    if(recent.isConnected)renderDashboardHistory(recent,Array.isArray(result?.items)?result.items:[],[]);
+   }catch(error){if(recent.isConnected)renderDashboardHistory(recent,[],[],true)}
    return;
   }
 
   const uname=esc(session?.user?.name||session?.user?.farmName||'Criador');
-  contentEl.innerHTML=`<section class="hero-pro cry-dashboard-hero"><div><h1>Bienvenido, ${uname}</h1><div class="hero-actions"><button type="button" id="dashNewBird">＋ Nuevo ejemplar</button><button class="secondary" id="dashRegisterEvent">Registrar evento</button></div></div><div class="hero-user-card"><div class="hero-brand-logo"><img src="assets/CryApp_Logo_transparente.png" alt="CryApp" loading="eager" decoding="async"></div><div><small>MI CRIADERO</small><b>${esc(session?.user?.farmName||session?.user?.name||'Criadero CryApp')}</b></div></div></section>
-  <div class="grid dash-kpis premium-kpis cry31-kpis"><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.birds}"></span><div><small>Ejemplares</small><strong id="kBirds">…</strong><em>registrados</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.events}"></span><div><small>Eventos</small><strong id="kEvents">…</strong><em>historial</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.stats}"></span><div><small>Efectividad</small><strong id="kEff">…</strong><em>rendimiento</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.market}"></span><div><small>Marketplace</small><strong id="kMarket">…</strong><em>publicaciones</em></div></div></div>
+  contentEl.innerHTML=`<section class="hero-pro"><div><span class="eyebrow">CRYAPP • CENTRO DE CONTROL</span><h1>Bienvenido, ${uname}</h1><p>Todo tu criadero, rendimiento y genealogía en un solo lugar.</p><div class="hero-actions"><button onclick="route('birds')">＋ Nuevo ejemplar</button><button class="secondary" id="dashRegisterEvent">Registrar evento</button></div></div><div class="hero-user-card"><div class="hero-brand-logo"><img src="assets/CryApp_Logo_transparente.png" alt="CryApp" loading="eager" decoding="async"></div><div><small>MI CRIADERO</small><b>${esc(session?.user?.farmName||session?.user?.name||'Criadero CryApp')}</b><span>● Conectado · UI v${esc(C.UI_VERSION||C.WEB_VERSION)}</span></div></div></section>
+  <div class="cry31-section-label"><span>RESUMEN EN TIEMPO REAL</span><span>Datos de tu criadero</span></div><div class="grid dash-kpis premium-kpis cry31-kpis"><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.birds}"></span><div><small>Ejemplares</small><strong id="kBirds">…</strong><em>registrados</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.events}"></span><div><small>Eventos</small><strong id="kEvents">…</strong><em>historial</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.stats}"></span><div><small>Efectividad</small><strong id="kEff">…</strong><em>rendimiento</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.market}"></span><div><small>Marketplace</small><strong id="kMarket">…</strong><em>publicaciones</em></div></div></div>
   <div id="dashNotice" class="dash-notice hidden"></div>
-  <div class="dash-two dash-overview"><section class="panel dash-recent-panel"><div class="toolbar"><h3>Últimos ejemplares</h3><button type="button" class="secondary" onclick="route('birds')">Ver todos</button></div><div id="dashRecentBirds" class="dash-recent-grid" aria-live="polite"><div class="empty">Cargando ejemplares…</div></div></section><div class="panel dash-state-panel"><h3>Estado del criadero</h3><div id="birdSummary" class="summary-list"><div><span>Gallos</span><b>0</b></div><div><span>Gallinas</span><b>0</b></div><div><span>Con fotografía</span><b>0</b></div></div></div></div>
-  <div class="panel cry31-trend-panel"><div class="toolbar"><div><span class="eyebrow">EVOLUCIÓN DEL CRIADERO</span><h3>Actividad de los últimos 6 meses</h3></div></div><div id="cry31Monthly" class="cry31-monthly"><div class="empty">Cargando actividad…</div></div></div>
+  <div class="dash-two"><div class="panel arena-panel"><div class="toolbar"><div><span class="eyebrow">CRYAPP ARENA</span><h3>Ejemplares destacados</h3></div><button class="secondary" onclick="route('birds')">Ver todos</button></div><div id="arenaCards" class="arena-cards"><div class="empty">Sincronizando ejemplares…</div></div></div><div class="panel"><span class="eyebrow">RESUMEN</span><h3>Estado del criadero</h3><div id="birdSummary" class="summary-list"><div><span>Gallos</span><b>0</b></div><div><span>Gallinas</span><b>0</b></div><div><span>Con fotografía</span><b>0</b></div></div></div></div>
+  <div class="panel cry31-trend-panel"><div class="toolbar"><div><span class="eyebrow">EVOLUCIÓN DEL CRIADERO</span><h3>Actividad de los últimos 6 meses</h3></div><span class="pill">Registros reales</span></div><div id="cry31Monthly" class="cry31-monthly"><div class="empty">Cargando actividad…</div></div></div>
   <div class="dash-two"><div class="panel"><div class="toolbar"><div><span class="eyebrow">RENDIMIENTO</span><h3>Actividad</h3></div><span class="pill">CryApp</span></div><div id="performance" class="performance"><div class="empty">Los datos aparecerán al sincronizar.</div></div></div><div class="panel"><span class="eyebrow">ACCESOS RÁPIDOS</span><h3>Trabaja más rápido</h3><div class="quick-grid"><button onclick="route('familytree')">Árbol Genealógico</button><button onclick="route('breeding')">Reproducción</button><button onclick="route('messages')">Mensajes</button><button onclick="route('market')">Marketplace</button></div></div></div>
   <div class="panel"><div class="toolbar"><div><span class="eyebrow">HISTORIAL</span><h3>Actividad reciente</h3></div><span class="muted">Últimos movimientos</span></div><div id="recentActivity" aria-live="polite"><div class="empty">Cargando actividad…</div></div></div>`;
-  document.getElementById('dashNewBird').onclick=async()=>{
-   await route('birds');
-   if(current==='birds')document.getElementById('newBird')?.click();
-  };
   document.getElementById('dashRegisterEvent').onclick=async()=>{
    await route('events');
    if(current==='events')document.getElementById('addEvent')?.click();
@@ -318,8 +295,6 @@ async function dashboard(){
   };
   const itemCount=result=>Array.isArray(result?.items)?result.items.length:null;
   const birdsRequest=loadMetric('birds.list','kBirds',itemCount);
-  const recentBirds=$('dashRecentBirds');
-  birdsRequest.then(result=>renderDashboardBirds(recentBirds,safeItems(result),!result));
   const eventsRequest=loadMetric('events.list','kEvents',itemCount);
   const marketRequest=loadMetric('market.feed','kMarket',itemCount);
   const statsRequest=premium?loadMetric('stats.summary','kEff',result=>Number.isFinite(result?.effectiveness)?result.effectiveness+'%':null):Promise.resolve(null);
@@ -345,6 +320,38 @@ async function dashboard(){
     const max=Math.max(1,...months.map(x=>x.birds+x.events));
     monthlyNode.innerHTML=`<div class="cry31-legend"><span><i class="cry31-dot birds"></i>Ejemplares</span><span><i class="cry31-dot events"></i>Eventos</span></div><div class="cry31-chart">${months.map(x=>`<div class="cry31-month"><div class="cry31-bars" title="${x.birds} ejemplares y ${x.events} eventos"><span class="cry31-bird-bar" style="height:${Math.max(x.birds?6:0,x.birds/max*100)}%"></span><span class="cry31-event-bar" style="height:${Math.max(x.events?6:0,x.events/max*100)}%"></span></div><b>${esc(x.label)}</b><small>${x.birds+x.events}</small></div>`).join('')}</div><p class="cry31-chart-foot">Se muestran registros con fecha disponible. Los meses sin registros aparecen en cero.</p>`;
   }
+
+  const featured=birdsList.filter(Boolean);
+  const arena=$('arenaCards');
+  if(arena && featured.length){
+    const style=document.createElement('style');
+    style.textContent=`
+      #arenaCards{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px}
+      #arenaCards .arena-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:12px;content-visibility:visible}
+      #arenaCards .arena-photo{width:100%;height:clamp(190px,20vw,330px);border-radius:14px;overflow:hidden}
+      #arenaCards .arena-photo img{width:100%;height:100%;object-fit:contain}
+      #arenaCards .arena-card h4{font-size:18px;overflow-wrap:anywhere}
+      #arenaCards .arena-card{animation:cryArenaReveal .45s ease both}
+      @keyframes cryArenaReveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+      #arenaCards .arena-controls{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+      @media(max-width:1200px){#arenaCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+      @media(max-width:760px){#arenaCards{grid-template-columns:minmax(0,1fr)!important}}
+      @media(prefers-reduced-motion:reduce){#arenaCards .arena-card{animation:none}}
+      @media(min-width:1201px){#content>.dash-two:has(>#unused),#content>.dash-two:has(>.arena-panel){grid-template-columns:minmax(0,1fr)!important}}
+    `;
+    arena.before(style);
+    let offset=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const count=()=>Math.min(featured.length,innerWidth<=760?1:innerWidth<=1200?2:3);
+    const render=()=>{
+      const n=count(), visible=Array.from({length:n},(_,i)=>featured[(offset+i)%featured.length]);
+      arena.innerHTML=visible.map(b=>`<article class="arena-card"><div class="arena-photo"><img loading="lazy" decoding="async" src="${esc(b?.photoUrl||'assets/CryApp_Logo_transparente.png')}" alt="${esc(b?.name||'Ejemplar')}"></div><div><span class="arena-sex">${esc(b?.sex||'Ejemplar')}</span><h4>${esc(b?.name||b?.plate||'Sin nombre')}</h4><small>${esc(b?.plate?'Placa '+b.plate:'CryApp Arena')}</small></div></article>`).join('')+(featured.length>n?'<div class="arena-controls"><button type="button" class="secondary" data-arena="prev" aria-label="Anterior">‹</button><button type="button" class="secondary" data-arena="pause">'+(paused?'Reproducir':'Pausar')+'</button><button type="button" class="secondary" data-arena="next" aria-label="Siguiente">›</button></div>':'');
+    };
+    const advance=delta=>{offset=(offset+delta+featured.length)%featured.length;render()};
+    arena.addEventListener('click',e=>{const action=e.target.closest('[data-arena]')?.dataset.arena;if(action==='prev')advance(-1);if(action==='next')advance(1);if(action==='pause'){paused=!paused;e.target.closest('button').textContent=paused?'Reproducir':'Pausar'}});
+    let lastCount=count();
+    const timer=setInterval(()=>{if(!arena.isConnected){clearInterval(timer);return}if(lastCount!==count()){lastCount=count();render()}if(!paused&&!document.hidden&&!arena.matches(':hover,:focus-within')&&featured.length>count())advance(1)},5000);
+    render();
+  }else if(arena){arena.innerHTML='<div class="empty">Registra ejemplares para verlos destacados aquí.</div>';}
 
   if(failures.length){const n=$('dashNotice');n.classList.remove('hidden');n.innerHTML='<b>Algunos datos no están disponibles.</b> Vuelve a intentar la sincronización. <button id="dashRetry" class="secondary">Reintentar sincronización</button>';$('dashRetry').onclick=()=>route('dashboard')}
 }
