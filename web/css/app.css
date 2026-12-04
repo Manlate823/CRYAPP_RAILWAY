@@ -1165,3 +1165,6 @@ button:not(:disabled):active{transform:scale(.985)}
 #content>.cry31-kpis .kpi-card small{font-size:12px!important}
 #app:has(#content>.cry-dash-cover) .navbtn.active{background:linear-gradient(110deg,#ac151b,#440609)!important;border:1px solid #ba8844;box-shadow:inset 0 1px 0 #ffb76655,0 0 14px #a20b1822!important}
 }
+
+#content .cry-dash-image.cry-dash-fixed{display:grid;place-items:center;min-width:0;background:radial-gradient(ellipse,#63101666,transparent 72%)}
+#content .cry-dash-image.cry-dash-fixed img{width:88%;height:100%;max-height:245px;object-fit:contain!important;filter:drop-shadow(0 0 14px #d99b3544)}
