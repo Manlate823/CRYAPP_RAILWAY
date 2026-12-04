@@ -1,3 +1,7 @@
+## 2026-12-04 — CryAI encuadre inteligente
+- Endpoint Premium autenticado `/api/ai/photo-focus`, reutiliza Gemini y valida coordenadas porcentuales.
+- Sin cambios de esquema de datos. Pendiente de pruebas y despliegue.
+
 # Bitácora de CryApp Railway
 
 Registro permanente. Antes de modificar CryApp, consultar este archivo en main y revisar los commits recientes de ambas ramas. Después de cada cambio, registrar fecha, rama, archivos, motivo, commit, pruebas, despliegue y pendientes. No registrar secretos ni datos personales.
