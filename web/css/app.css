@@ -1024,3 +1024,16 @@ button:not(:disabled):active{transform:scale(.985)}
 .cry-cover-performance b{color:#f5cc82;margin-right:8px}
 @media(max-width:960px){.cry-note-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:570px){.cry-note-grid{grid-template-columns:minmax(0,1fr)}}
+
+#content .bird-focus-editor{padding:10px;border:1px solid #5a4334;border-radius:10px;background:#121419}
+#content .bird-focus-editor[hidden]{display:none!important}
+.bird-focus-editor summary{color:#f1ca81;font-weight:750;cursor:pointer}
+.bird-focus-editor label{display:block;margin-top:8px;color:#e3d7c8;font-size:.8rem}
+.bird-focus-editor label input[type="range"]{display:block;width:100%;padding:0;accent-color:#d7a652}
+.bird-focus-editor .bird-focus-option input{margin-right:6px;accent-color:#d7a652}
+.bird-focus-preview{position:relative;width:min(100%,230px);aspect-ratio:1;margin:9px auto;overflow:hidden;border-radius:9px;background:#090a0c}
+.bird-focus-preview img{width:100%;height:100%;display:block}
+#content .cry-dash-image.cry-dash-focussed{display:grid;place-items:center;padding:10px;box-sizing:border-box}
+.cry-dash-square{position:relative;width:min(100%,365px);aspect-ratio:1;overflow:hidden;border-radius:12px}
+.cry-dash-image .cry-dash-square img{object-fit:cover}
+@media(max-width:740px){.cry-dash-square{width:min(100%,58vw,365px)}}

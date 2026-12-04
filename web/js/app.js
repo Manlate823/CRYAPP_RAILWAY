@@ -84,7 +84,7 @@ function birdIdentity(b){
  const plate=String(b?.plate||'').trim(),color=String(b?.plateColor||'').trim(),name=String(b?.name||'').trim();
  return plate?['#'+plate,color,name].filter(Boolean).join(' · '):[name||'Sin placa',color].filter(Boolean).join(' · ');
 }
-function tnBird(b){return {birdId:b.id,plate:b.codigo||'',name:b.nombre||'',sex:(b.sexo||'').toLowerCase()==='hembra'?'Gallina':'Gallo',breed:b.raza||'',plumage:b.color||'',plateColor:b.color_placa||'',farm:b.criadero||'',comb:b.tipo_cresta||'',legColor:b.color_patas||'',birthDate:b.fecha_nacimiento||'',photoUrl:tnPhotoUrl(b.foto),fatherId:b.padre_id||'',motherId:b.madre_id||'',crossNumber:b.numero_cruce||'',status:b.estado||'activo',notes:b.observaciones||'',createdAt:b.fecha_registro||'',updatedAt:b.fecha_registro||''}}
+function tnBird(b){return {birdId:b.id,plate:b.codigo||'',name:b.nombre||'',sex:(b.sexo||'').toLowerCase()==='hembra'?'Gallina':'Gallo',breed:b.raza||'',plumage:b.color||'',plateColor:b.color_placa||'',farm:b.criadero||'',comb:b.tipo_cresta||'',legColor:b.color_patas||'',birthDate:b.fecha_nacimiento||'',photoUrl:tnPhotoUrl(b.foto),photoFocus:b.foto_encuadre||null,fatherId:b.padre_id||'',motherId:b.madre_id||'',crossNumber:b.numero_cruce||'',status:b.estado||'activo',notes:b.observaciones||'',createdAt:b.fecha_registro||'',updatedAt:b.fecha_registro||''}}
 function tnUser(u){if(!u)return {};return {userId:u.id||u.userId,name:u.nombre||u.name||'',email:u.correo||u.email||'',role:u.rol||u.role||'usuario',farmName:u.criadero??u.farmName??'',phone:u.telefono??u.phone??'',photoUrl:u.foto||u.photoUrl||''}}
 async function tnRequest(path,method='GET',body,options={}){
  const headers={'Accept':'application/json'};
@@ -148,12 +148,13 @@ case 'auth.backup':return await tnRequest('/api/auth/backup');
  case 'birds.save':{
    const b=data.bird||{};
    const fields={codigo:b.plate?.trim()||null,nombre:b.name?.trim()||'',sexo:/gallina|hembra/i.test(b.sex||'')?'hembra':'macho',raza:b.breed||null,color:b.plumage||null,color_placa:b.plateColor?.trim()||null,criadero:b.farm||null,tipo_cresta:b.comb||null,color_patas:b.legColor||null,fecha_nacimiento:b.birthDate||null,padre_id:b.fatherId||null,madre_id:b.motherId||null,numero_cruce:b.crossNumber||null};
+   if(Object.hasOwn(b,'photoFocus'))fields.foto_encuadre=b.photoFocus;
    const id=b.birdId;
    const x=await tnRequest(id?'/api/ejemplares/'+encodeURIComponent(id):'/api/ejemplares',id?'PATCH':'POST',fields);
    return {ok:true,birdId:x.ejemplar?.id,bird:tnBird(x.ejemplar||{})};
  }
  case 'birds.photo':{
-   const x=await tnRequest('/api/ejemplares/'+encodeURIComponent(data.birdId)+'/foto','POST',{photo:data.photo});
+   const x=await tnRequest('/api/ejemplares/'+encodeURIComponent(data.birdId)+'/foto','POST',{photo:data.photo,photoFocus:data.photoFocus});
    return {ok:true,photoSaved:x.photoSaved===true,photoUrl:x.photoUrl};
  }
  case 'birds.delete':return await tnRequest('/api/ejemplares/'+encodeURIComponent(data.birdId),'DELETE');
@@ -271,8 +272,11 @@ function renderDashboardCover(birds,failed=false){
  const initial=recent.find(b=>b.photoUrl)||recent[0],logo='assets/CryApp_Logo_transparente.png';
  const picture=(bird,eager=false)=>`<img src="${esc(bird?.photoUrl||logo)}" alt="${esc(bird?.photoUrl?birdIdentity(bird):'CryApp')}" loading="${eager?'eager':'lazy'}" decoding="async" onerror="this.onerror=null;this.src='assets/CryApp_Logo_transparente.png'">`;
  function show(bird){
-  image.innerHTML=picture(bird,true);
+  const position=bird?.photoUrl&&photoFocusPosition(bird.photoFocus);
+  image.innerHTML=position?`<div class="cry-dash-square">${picture(bird,true)}</div>`:picture(bird,true);
   image.classList.toggle('cry-dash-logo',!bird?.photoUrl);
+  image.classList.toggle('cry-dash-focussed',Boolean(position));
+  if(position)image.querySelector('.cry-dash-square img').style.objectPosition=position;
   featured.innerHTML=bird?`<span class="cry-dash-kicker">Ejemplar destacado</span><h1>${esc(bird.name||birdIdentity(bird))}</h1><p>${[bird.plate?'#'+bird.plate:'',bird.plateColor,bird.sex,bird.farm].filter(Boolean).map(esc).join(' · ')}</p><button type="button" class="secondary cry-dash-open">Ver ficha</button>`:`<h1>${esc(session?.user?.farmName||'Mi criadero')}</h1><p>${failed?'No se pudieron cargar los ejemplares.':'Registra un ejemplar para destacarlo aquí.'}</p>`;
   const open=featured.querySelector('.cry-dash-open');
   if(open)open.onclick=()=>openBirdProfile(bird);
@@ -579,11 +583,15 @@ function validateBirdParents(bird){
  if(bird.motherId&&birdAncestorContains(bird.motherId,bird.birdId))throw Error('Esa madre crearía un ciclo genealógico.');
  return true;
 }
+function photoFocusPosition(value){
+ const match=/^(100|[0-9]{1,2}),(100|[0-9]{1,2})$/.exec(String(value||''));
+ return match?`${Number(match[1])}% ${Number(match[2])}%`:'';
+}
 function birdEditor(b={}){
   const birdItems=Array.isArray(cache.birds)?cache.birds:[];
   const noPhoto='assets/CryApp_Logo_transparente.png';
   const birdFormEl=document.getElementById('birdForm'); if(!birdFormEl)return;
-  birdFormEl.innerHTML=`<form id="bf" class="formgrid bird-editor-pro"><input type="hidden" name="birdId" value="${esc(b.birdId||'')}"><div class="bird-upload-zone"><div class="photo-preview-shell"><img id="birdPreview" class="photo-preview" src="${esc(b.photoUrl||noPhoto)}" alt="Vista previa del ejemplar"><span class="photo-badge">FOTOGRAFÍA DEL EJEMPLAR</span></div><div class="field"><label>Fotografía del ejemplar</label><input id="birdCameraInput" type="file" accept="image/*" capture="environment" hidden style="display:none!important"><input id="birdGalleryInput" type="file" accept="image/*" hidden style="display:none!important"><div class="actions"><button type="button" id="birdCameraButton">📷 Tomar foto del ejemplar</button><button type="button" class="secondary" id="birdGalleryButton">🖼️ Subir de galería</button></div><small id="photoState" class="upload-state" aria-live="polite">Máximo 15 MB · vista previa inmediata</small></div></div><div class="bird-editor-details"><div class="bird-editor-intro"><h3>Identidad del ejemplar</h3><p class="muted">Identifica el ejemplar por número y color de placa. El nombre es opcional.</p></div><div class="bird-editor-fields">${[['plate','Número de placa',100],['plateColor','Color de placa',100],['name','Nombre del ejemplar (opcional)',150],['farm','Traba / Criadero',150]].map(([n,l,max])=>`<div class="field"><label for="birdField-${n}">${l}</label><input id="birdField-${n}" name="${n}" maxlength="${max}" value="${esc(b[n]||'')}" ${(n==='plate'||n==='plateColor')&&(!b.birdId||String(b[n]||'').trim())?'required':''}></div>`).join('')}<h4 class="bird-editor-section">Características</h4><div class="field birthdate-field"><label>Fecha de nacimiento</label><div class="date-picker-wrap"><input id="birdBirthDate" type="date" name="birthDate" max="${new Date().toISOString().slice(0,10)}" value="${esc(safeDateValue(b.birthDate))}"><button type="button" id="openBirthCalendar" class="date-calendar-btn" title="Abrir calendario">📅</button></div><small class="muted">Toca el calendario para seleccionar la fecha.</small></div><div class="field"><label>Color de plumaje</label><select name="plumage">${birdEditorOptions(BIRD_ENUMS.plumage,birdPlumageAlias(b.plumage))}</select></div><div class="field"><label>Tipo de cresta</label><select name="comb">${birdEditorOptions(BIRD_ENUMS.comb,b.comb)}</select></div><div class="field"><label>Color de patas</label><select name="legColor">${birdEditorOptions(BIRD_ENUMS.legColor,b.legColor)}</select></div><div class="field"><label>Sexo</label><select name="sex"><option ${b.sex==='Gallo'?'selected':''}>Gallo</option><option ${b.sex==='Gallina'?'selected':''}>Gallina</option></select></div><h4 class="bird-editor-section">Linaje</h4><div class="field"><label>Padre</label><select name="fatherId"><option value="">Sin asignar</option>${birdItems.filter(x=>x&&x.birdId!==b.birdId&&/gallo/i.test(x.sex||'')).map(x=>`<option value="${esc(x.birdId)}" ${b.fatherId===x.birdId?'selected':''}>${esc(birdIdentity(x))}</option>`).join('')}</select></div><div class="field"><label>Madre</label><select name="motherId"><option value="">Sin asignar</option>${birdItems.filter(x=>x&&x.birdId!==b.birdId&&/gallina/i.test(x.sex||'')).map(x=>`<option value="${esc(x.birdId)}" ${b.motherId===x.birdId?'selected':''}>${esc(birdIdentity(x))}</option>`).join('')}</select></div><div class="field"><label>Número de cruce de origen</label><input id="birdCrossNumber" name="crossNumber" value="${esc(b.crossNumber||'')}" readonly><small class="muted">Se asigna automáticamente según el cruce de sus padres.</small></div></div><div class="bird-editor-footer"><button class="bird-save-btn">Guardar ejemplar</button></div></div></form>`;
+  birdFormEl.innerHTML=`<form id="bf" class="formgrid bird-editor-pro"><input type="hidden" name="birdId" value="${esc(b.birdId||'')}"><div class="bird-upload-zone"><div class="photo-preview-shell"><img id="birdPreview" class="photo-preview" src="${esc(b.photoUrl||noPhoto)}" alt="Vista previa del ejemplar"><span class="photo-badge">FOTOGRAFÍA DEL EJEMPLAR</span></div><div class="field"><label>Fotografía del ejemplar</label><input id="birdCameraInput" type="file" accept="image/*" capture="environment" hidden style="display:none!important"><input id="birdGalleryInput" type="file" accept="image/*" hidden style="display:none!important"><div class="actions"><button type="button" id="birdCameraButton">📷 Tomar foto del ejemplar</button><button type="button" class="secondary" id="birdGalleryButton">🖼️ Subir de galería</button></div><small id="photoState" class="upload-state" aria-live="polite">Máximo 15 MB · vista previa inmediata</small></div><details class="bird-focus-editor" id="birdFocusEditor" hidden><summary>Encuadre para el Dashboard</summary><label class="bird-focus-option"><input id="birdFocusEnabled" type="checkbox"> Mostrar un acercamiento</label><div class="bird-focus-preview"><img id="birdFocusPreview" alt="Vista previa del encuadre"></div><label>Izquierda / derecha<input id="birdFocusX" type="range" min="0" max="100" value="50"></label><label>Arriba / abajo<input id="birdFocusY" type="range" min="0" max="100" value="20"></label></details></div><div class="bird-editor-details"><div class="bird-editor-intro"><h3>Identidad del ejemplar</h3><p class="muted">Identifica el ejemplar por número y color de placa. El nombre es opcional.</p></div><div class="bird-editor-fields">${[['plate','Número de placa',100],['plateColor','Color de placa',100],['name','Nombre del ejemplar (opcional)',150],['farm','Traba / Criadero',150]].map(([n,l,max])=>`<div class="field"><label for="birdField-${n}">${l}</label><input id="birdField-${n}" name="${n}" maxlength="${max}" value="${esc(b[n]||'')}" ${(n==='plate'||n==='plateColor')&&(!b.birdId||String(b[n]||'').trim())?'required':''}></div>`).join('')}<h4 class="bird-editor-section">Características</h4><div class="field birthdate-field"><label>Fecha de nacimiento</label><div class="date-picker-wrap"><input id="birdBirthDate" type="date" name="birthDate" max="${new Date().toISOString().slice(0,10)}" value="${esc(safeDateValue(b.birthDate))}"><button type="button" id="openBirthCalendar" class="date-calendar-btn" title="Abrir calendario">📅</button></div><small class="muted">Toca el calendario para seleccionar la fecha.</small></div><div class="field"><label>Color de plumaje</label><select name="plumage">${birdEditorOptions(BIRD_ENUMS.plumage,birdPlumageAlias(b.plumage))}</select></div><div class="field"><label>Tipo de cresta</label><select name="comb">${birdEditorOptions(BIRD_ENUMS.comb,b.comb)}</select></div><div class="field"><label>Color de patas</label><select name="legColor">${birdEditorOptions(BIRD_ENUMS.legColor,b.legColor)}</select></div><div class="field"><label>Sexo</label><select name="sex"><option ${b.sex==='Gallo'?'selected':''}>Gallo</option><option ${b.sex==='Gallina'?'selected':''}>Gallina</option></select></div><h4 class="bird-editor-section">Linaje</h4><div class="field"><label>Padre</label><select name="fatherId"><option value="">Sin asignar</option>${birdItems.filter(x=>x&&x.birdId!==b.birdId&&/gallo/i.test(x.sex||'')).map(x=>`<option value="${esc(x.birdId)}" ${b.fatherId===x.birdId?'selected':''}>${esc(birdIdentity(x))}</option>`).join('')}</select></div><div class="field"><label>Madre</label><select name="motherId"><option value="">Sin asignar</option>${birdItems.filter(x=>x&&x.birdId!==b.birdId&&/gallina/i.test(x.sex||'')).map(x=>`<option value="${esc(x.birdId)}" ${b.motherId===x.birdId?'selected':''}>${esc(birdIdentity(x))}</option>`).join('')}</select></div><div class="field"><label>Número de cruce de origen</label><input id="birdCrossNumber" name="crossNumber" value="${esc(b.crossNumber||'')}" readonly><small class="muted">Se asigna automáticamente según el cruce de sus padres.</small></div></div><div class="bird-editor-footer"><button class="bird-save-btn">Guardar ejemplar</button></div></div></form>`;
   const form=document.getElementById('bf');
   const crossNumberInput=document.getElementById('birdCrossNumber');
   const updateCrossNumber=()=>{if(!crossNumberInput)return;const fatherId=form.elements.namedItem('fatherId')?.value||'',motherId=form.elements.namedItem('motherId')?.value||'';const matching=(cache.crosses||[]).filter(x=>String(x.fatherId)===String(fatherId)&&String(x.motherId)===String(motherId)).sort((x,y)=>String(y.crossDate||'').localeCompare(String(x.crossDate||'')));crossNumberInput.value=matching[0]?.crossNumber||''};
@@ -601,6 +609,21 @@ function birdEditor(b={}){
   if(birthBtn)birthBtn.addEventListener('click',showBirthPicker);
   if(birthInput)birthInput.addEventListener('focus',()=>{try{if(typeof birthInput.showPicker==='function')birthInput.showPicker()}catch(_){}});
   let selectedPhoto=null,previewUrl='';
+  const focusEditor=document.getElementById('birdFocusEditor'),focusEnabled=document.getElementById('birdFocusEnabled');
+  const focusPreview=document.getElementById('birdFocusPreview'),focusX=document.getElementById('birdFocusX'),focusY=document.getElementById('birdFocusY');
+  const oldFocus=photoFocusPosition(b.photoFocus);
+  if(oldFocus){[focusX.value,focusY.value]=oldFocus.replaceAll('%','').split(' ');focusEnabled.checked=true}
+  const focusValue=()=>focusEnabled.checked?focusX.value+','+focusY.value:null;
+  const paintFocus=()=>{
+   focusPreview.src=preview.src;
+   focusPreview.style.objectFit=focusEnabled.checked?'cover':'contain';
+   focusPreview.style.objectPosition=photoFocusPosition(focusValue())||'center';
+   focusX.disabled=!focusEnabled.checked;
+   focusY.disabled=!focusEnabled.checked;
+  };
+  focusEditor.hidden=!b.photoUrl;
+  for(const control of [focusEnabled,focusX,focusY])control.addEventListener('input',paintFocus);
+  if(b.photoUrl)paintFocus();
   const choosePhoto=event=>{
     const input=event.currentTarget;
     const file=input.files?.[0];
@@ -610,6 +633,8 @@ function birdEditor(b={}){
     selectedPhoto=file;
     previewUrl=URL.createObjectURL(file);
     preview.src=previewUrl;
+    focusEditor.hidden=false;focusEditor.open=true;focusEnabled.checked=true;
+    focusX.value='50';focusY.value='20';paintFocus();
     state.textContent='✓ Foto seleccionada: '+file.name;
     state.className='upload-state ready';
   };
@@ -625,12 +650,13 @@ function birdEditor(b={}){
       if((!d.birdId||String(b.plateColor||'').trim())&&!d.plateColor.trim())throw Error('Escribe el color de placa.');
       const photo=await file64(selectedPhoto);
       validateBirdParents(d);
+      if(!photo&&b.photoUrl)d.photoFocus=focusValue();
       const saved=await api('birds.save',{bird:d});
       if(!saved||!saved.birdId)throw Error('El servidor no devolvió el ID del ejemplar.');
       form.elements.namedItem('birdId').value=saved.birdId;
       if(photo){
         state.textContent='Subiendo fotografía…';state.className='upload-state uploading';
-        const up=await api('birds.photo',{birdId:saved.birdId,photo});
+        const up=await api('birds.photo',{birdId:saved.birdId,photo,photoFocus:focusValue()});
         if(!up||up.photoSaved!==true||!up.photoUrl)throw Error((up&&up.message)||'No se pudo guardar la fotografía. Puedes volver a intentarlo.');
         preview.src=up.photoUrl; state.textContent='✓ Fotografía guardada';state.className='upload-state ready';
         toast('Ejemplar y fotografía guardados correctamente');
