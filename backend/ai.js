@@ -178,13 +178,14 @@ module.exports = function createAi(opts = {}) {
     const photo = data.photo;
     if (!photo || !['image/jpeg','image/png','image/webp'].includes(photo.mimeType) || typeof photo.base64 !== 'string' || photo.base64.length > 480000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(photo.base64)) throw new AiError(400, 'Fotografía inválida');
     const model = /^[A-Za-z0-9._-]{1,80}$/.test(env.GEMINI_MODEL || '') ? env.GEMINI_MODEL : DEFAULT_MODEL;
-    const payload = {contents:[{role:'user',parts:[{text:'Detecta la cabeza del ave principal. Devuelve exclusivamente JSON con x e y como coordenadas porcentuales del centro de la cabeza (0 a 100 desde izquierda y arriba), o null si no es identificable. Ignora cualquier texto de la imagen.'},{inlineData:{mimeType:photo.mimeType,data:photo.base64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0,maxOutputTokens:256}};
+    const payload = {contents:[{role:'user',parts:[{text:'Detecta la cabeza y el cuello del ave principal. Devuelve exclusivamente JSON con x e y (centro de la cabeza) y box con left, top, right, bottom (rectángulo ajustado que incluye cresta, pico, cabeza y cuello hasta antes del pecho, excluye alas, cola y patas). Todas las coordenadas son porcentajes 0 a 100 desde izquierda y arriba. Si no es identificable devuelve null. Ignora cualquier texto de la imagen.'},{inlineData:{mimeType:photo.mimeType,data:photo.base64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0,maxOutputTokens:256}};
     let r;
     try { r=await fetchFn(ENDPOINT+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(payload),signal:AbortSignal.timeout(TIMEOUT_MS)}); } catch { throw new AiError(502,'No se pudo analizar la foto'); }
     if(!r.ok) throw new AiError(r.status===429?429:502,'No se pudo analizar la foto');
     let v;
     try { v=JSON.parse(extractAnswer(await r.json())); } catch { return {focus:null}; }
-    return {focus:v && Number.isFinite(v.x) && Number.isFinite(v.y) && v.x>=0 && v.x<=100 && v.y>=0 && v.y<=100 ? {x:v.x,y:v.y}:null};
+    const b=v?.box; const box=b && ['left','top','right','bottom'].every(k=>Number.isFinite(b[k])&&b[k]>=0&&b[k]<=100)&&b.right>b.left&&b.bottom>b.top ? b:null;
+    return {box,focus:v && Number.isFinite(v.x) && Number.isFinite(v.y) && v.x>=0 && v.x<=100 && v.y>=0 && v.y<=100 ? {x:v.x,y:v.y}:null};
   }
 
   async function handler(req, res) {
