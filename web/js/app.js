@@ -127,6 +127,8 @@ case 'auth.backup':return await tnRequest('/api/auth/backup');
  case 'birds.delete':return await tnRequest('/api/ejemplares/'+encodeURIComponent(data.birdId),'DELETE');
  case 'events.list':return await tnRequest('/api/modules/events');
  case 'events.save':return await tnRequest('/api/modules/events','POST',{item:data.event});
+ case 'pedigree.marks.get':return await tnRequest('/api/modules/chick_marks/'+encodeURIComponent(data.birdId));
+ case 'pedigree.marks.save':return await tnRequest('/api/modules/chick_marks/'+encodeURIComponent(data.birdId),'PUT',{item:data.item});
  case 'events.delete':return await tnRequest('/api/modules/events/'+encodeURIComponent(data.eventId),'DELETE');
  case 'crosses.list':return await tnRequest('/api/modules/crosses');
  case 'crosses.save':return await tnRequest('/api/modules/crosses','POST',{item:data.cross});
@@ -499,6 +501,52 @@ function pedigreeNode(b,label='',kind='relative'){
  let meta=[b.sex,b.plate?('Placa '+b.plate):'',b.plumage].filter(Boolean).join(' · ');
  return `<article class="hped-node ${kind}"><div class="hped-avatar"><img loading="lazy" decoding="async" src="${esc(pedigreeBirdPhoto(b))}" alt="${esc(b.name||label)}" onerror="this.src='assets/CryApp_Logo_transparente.png'"></div><div><span>${esc(label)}</span><b>${esc(b.name||b.plate||'Sin nombre')}</b><small>${esc(meta||'Ejemplar registrado')}</small></div></article>`;
 }
+async function hydratePedigreeMarking(bird){
+ const panel=document.getElementById('chickMarkPanel');
+ const form=document.getElementById('chickMarkForm');
+ if(!panel||!form||panel.dataset.birdId!==String(bird.birdId))return;
+ const status=document.getElementById('chickMarkStatus');
+ const submit=form.querySelector('button[type="submit"]');
+ const boxes=[...form.querySelectorAll('input[name="locations"]')];
+ const selected=()=>boxes.filter(box=>box.checked).map(box=>box.value);
+ const paint=()=>{
+  const active=new Set(selected());
+  panel.querySelectorAll('[data-mark-location]').forEach(marker=>marker.classList.toggle('is-selected',active.has(marker.dataset.markLocation)));
+ };
+ boxes.forEach(box=>box.addEventListener('change',paint));
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(submit.disabled)return;
+  const locations=selected();
+  if(!locations.length){status.textContent='Selecciona al menos una ubicación de la marca.';return}
+  const fields=Object.fromEntries(new FormData(form));
+  delete fields.locations;
+  const item={...fields,locations};
+  submit.disabled=true;
+  status.textContent='Guardando…';
+  try{
+   await api('pedigree.marks.save',{birdId:bird.birdId,item});
+   status.textContent='Datos guardados. Puedes editarlos y volver a guardar.';
+  }catch(error){status.textContent='No se pudo guardar: '+error.message}
+  finally{submit.disabled=false}
+ };
+ try{
+  const {item:saved}=await api('pedigree.marks.get',{birdId:bird.birdId});
+  if(!panel.isConnected)return;
+  const parentPlate=side=>{
+   const linked=(cache.birds||[]).find(candidate=>String(candidate.birdId)===String(bird[side+'Id']));
+   return birdFull(linked||bird[side])?.plate||'';
+  };
+  const defaults={chickPlate:bird.plate||'',fatherPlate:parentPlate('father'),motherPlate:parentPlate('mother'),line:bird.farm||bird.breed||'',markShape:'Punto',markColor:'Rojo'};
+  for(const key of Object.keys(defaults))form.elements[key].value=saved?.[key]??defaults[key];
+  const legacyLocations={'Pata izquierda':['Pata izquierda adentro','Pata izquierda afuera'],'Pata derecha':['Pata derecha adentro','Pata derecha afuera']};
+  const restored=Array.isArray(saved?.locations)?saved.locations:(legacyLocations[saved?.location]??[saved?.location]);
+  boxes.forEach(box=>box.checked=restored.includes(box.value));
+  paint();
+  submit.disabled=false;
+  status.textContent=saved?'Datos guardados. Puedes editarlos y volver a guardar.':'Completa los valores y guarda la identificación.';
+ }catch(error){status.textContent='No se pudo cargar la identificación: '+error.message}
+}
 function renderHorizontalPedigree(t){
  if(!t)return '<div class="empty">No hay información genealógica registrada.</div>';
  t=birdFull(t);let f=birdFull(t.father),m=birdFull(t.mother),pf=birdFull(f?.father),pm=birdFull(f?.mother),mf=birdFull(m?.father),mm=birdFull(m?.mother);
@@ -510,6 +558,22 @@ function renderHorizontalPedigree(t){
   <div class="cert-bird-zone"><div class="cert-logo">CRYAPP PEDIGREE</div><img class="cert-main-bird" src="${esc(pedigreeBirdPhoto(t))}" alt="${esc(t.name||'Ejemplar')}"><div class="cert-pedestal"><i></i><strong>${esc(t.plate?'#'+t.plate:(t.name||'EJEMPLAR'))}</strong></div></div>
   <div class="cert-family"><h3>LINaje DEL EJEMPLAR</h3><div class="cert-lineage"><div class="cert-gen">${node(f,'PADRE')}${node(m,'MADRE')}</div><div class="cert-gen">${node(pf,'ABUELO PATERNO')}${node(pm,'ABUELA PATERNA')}${node(mf,'ABUELO MATERNO')}${node(mm,'ABUELA MATERNA')}</div></div>
    <div class="cert-data"><h3>DATOS DEL EJEMPLAR</h3><div><span>Nombre</span><b>${esc(t.name||'—')}</b></div><div><span>Placa</span><b>${esc(t.plate||'—')}</b></div><div><span>Nacimiento</span><b>${esc(birth)}</b></div><div><span>Sexo</span><b>${esc(t.sex||'—')}</b></div><div><span>Plumaje</span><b>${esc(t.plumage||'—')}</b></div><div><span>Cresta</span><b>${esc(t.comb||'—')}</b></div><div><span>Patas</span><b>${esc(t.legColor||'—')}</b></div></div>
+   <section class="cert-chick-mark" id="chickMarkPanel" data-bird-id="${esc(t.birdId||'')}">
+    <div class="chick-mark-head"><div><span class="chick-mark-eyebrow">IDENTIFICACIÓN Y MARCACIÓN</span><h3>Identificación de pollitos</h3><small>Marca únicamente las patas o la nariz. Las alas quedan fuera.</small></div></div>
+    <div class="chick-mark-diagram" aria-label="Diagrama de ubicaciones de la marca corporal">
+     <div class="chick-mark-photo"><img src="assets/chick-marking.webp" alt="Pollito de frente con las patas y la nariz visibles" loading="lazy"><span class="chick-mark-target" data-mark-location="Nariz izquierda" style="left:49%;top:30%"></span><span class="chick-mark-target" data-mark-location="Nariz derecha" style="left:51%;top:30%"></span><span class="chick-mark-target" data-mark-location="Pata izquierda adentro" style="left:43%;top:88.5%"></span><span class="chick-mark-target" data-mark-location="Pata izquierda afuera" style="left:39.5%;top:88.5%"></span><span class="chick-mark-target" data-mark-location="Pata derecha adentro" style="left:56.5%;top:88.5%"></span><span class="chick-mark-target" data-mark-location="Pata derecha afuera" style="left:60%;top:88.5%"></span></div><small>Los puntos rojos muestran todas las marcas seleccionadas.</small>
+    </div>
+    <form id="chickMarkForm" class="chick-mark-form">
+     <label>Placa del pollito<input name="chickPlate" maxlength="120" placeholder="Ej.: 624"></label>
+     <label>Placa del padre<input name="fatherPlate" maxlength="120" placeholder="Placa del padre"></label>
+     <label>Placa de la madre<input name="motherPlate" maxlength="120" placeholder="Placa de la madre"></label>
+     <label>Línea / criadero<input name="line" maxlength="120" placeholder="Línea o criadero"></label>
+     <fieldset class="chick-mark-location-group"><legend>Ubicación de la marca <small>(puedes combinar varias)</small></legend><label><input type="checkbox" name="locations" value="Pata derecha adentro"> Pata derecha adentro</label><label><input type="checkbox" name="locations" value="Pata derecha afuera"> Pata derecha afuera</label><label><input type="checkbox" name="locations" value="Pata izquierda adentro"> Pata izquierda adentro</label><label><input type="checkbox" name="locations" value="Pata izquierda afuera"> Pata izquierda afuera</label><label><input type="checkbox" name="locations" value="Nariz derecha"> Nariz derecha</label><label><input type="checkbox" name="locations" value="Nariz izquierda"> Nariz izquierda</label></fieldset>
+     <label>Tipo de marca<select name="markShape"><option>Punto</option><option>Línea</option><option>Anillo</option><option>Triángulo</option><option>Color de plumón</option><option>Otra</option></select></label>
+     <label>Color de la marca<select name="markColor"><option>Rojo</option><option>Azul</option><option>Verde</option><option>Negro</option><option>Blanco</option><option>Amarillo</option><option>Otro</option></select></label>
+     <div class="chick-mark-actions"><button type="submit" disabled>Guardar identificación</button><small id="chickMarkStatus" aria-live="polite">Los datos se guardan en tu cuenta.</small></div>
+    </form>
+   </section>
   </div>
  </div></section>`;
 }
@@ -545,7 +609,23 @@ async function genealogy(){if(cryLocked('genealogy')){cryLockScreen('genealogy')
  contentEl.innerHTML=`<div class="panel genealogy-pro"><div class="genealogy-head"><div><span class="eyebrow">GENEALOGÍA</span><h3>Pedigrí horizontal</h3><p class="muted">Selecciona un ejemplar. CryApp construirá una sola lámina desde el ejemplar hasta sus bisabuelos.</p></div><button onclick="route('birds')">＋ Registrar / editar ave</button></div><div class="bird-picker"><label>Ejemplar principal</label><select id="treeBird" class="select-bird"><option value="">Selecciona un ejemplar</option>${cached.map(b=>`<option value="${b.birdId}">${esc(b.name||b.plate)} · ${esc(b.sex||'')}</option>`).join('')}</select></div><div id="treeArea" class="genealogy-empty"><img src="${ICON.genealogy}"><b>Selecciona un ejemplar</b><span>La lámina de pedigree aparecerá aquí.</span></div></div>`;
  async function hydrate(){try{let x=await api('birds.list');cache.birds=x.items;if(!cached.length){treeBird.innerHTML='<option value="">Selecciona un ejemplar</option>'+x.items.map(b=>`<option value="${b.birdId}">${esc(b.name||b.plate)} · ${esc(b.sex||'')}</option>`).join('')}}catch(e){toast(e.message)}} hydrate();
  const treeBird=document.getElementById('treeBird'),treeArea=document.getElementById('treeArea'); if(!treeBird||!treeArea)return;
- treeBird.onchange=async()=>{if(!treeBird.value){treeArea.className='genealogy-empty';treeArea.innerHTML=`<img src="${ICON.genealogy}"><b>Selecciona un ejemplar</b><span>La lámina de pedigree aparecerá aquí.</span>`;return}let b=cache.birds.find(x=>x.birdId===treeBird.value)||cached.find(x=>x.birdId===treeBird.value);treeArea.className='';treeArea.innerHTML=b?renderHorizontalPedigree(b):'<div class="tree-loading"><span></span>Cargando ejemplar…</div>';if(b)enhanceTrophyCutout(b);try{let t=(await api('genealogy.tree',{birdId:treeBird.value})).tree;if(t){treeArea.innerHTML=renderHorizontalPedigree(t);enhanceTrophyCutout(t)}else if(!b)treeArea.innerHTML='<div class="empty">No hay información genealógica registrada.</div>'}catch(e){if(!b)treeArea.innerHTML='<div class="empty">'+esc(e.message)+'</div>';else toast('Se mostró la información disponible. '+e.message)}};
+ treeBird.onchange=async()=>{
+  const birdId=treeBird.value;
+  if(!birdId){treeArea.className='genealogy-empty';treeArea.innerHTML=`<img src="${ICON.genealogy}"><b>Selecciona un ejemplar</b><span>La lámina de pedigree aparecerá aquí.</span>`;return}
+  const cachedBird=cache.birds.find(x=>x.birdId===birdId)||cached.find(x=>x.birdId===birdId);
+  treeArea.className='';
+  treeArea.innerHTML='<div class="tree-loading"><span></span>Cargando ejemplar…</div>';
+  let bird=cachedBird;
+  try{bird=(await api('genealogy.tree',{birdId})).tree||cachedBird}
+  catch(error){
+   if(!treeArea.isConnected||treeBird.value!==birdId)return;
+   if(!bird){treeArea.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
+   toast('Se mostró la información disponible. '+error.message);
+  }
+  if(!treeArea.isConnected||treeBird.value!==birdId)return;
+  treeArea.innerHTML=renderHorizontalPedigree(bird);
+  if(bird){enhanceTrophyCutout(bird);await hydratePedigreeMarking(birdFull(bird))}
+ };
 }
 async function events(){let bs=(await api('birds.list')).items;contentEl.innerHTML=`<div class="panel"><div class="toolbar"><h3>Eventos y combates</h3><button id="addEvent">+ Registrar evento</button></div><div id="eventForm"></div><div id="eventArea"></div></div>`;addEvent.onclick=()=>{eventForm.innerHTML=`<form id="ef" class="formgrid"><div class="field"><label>Ejemplar</label><select name="birdId">${bs.map(b=>`<option value="${b.birdId}">${esc(b.name||b.plate)}</option>`).join('')}</select></div><div class="field"><label>Fecha</label><input type="date" name="date"></div><div class="field"><label>Lugar</label><input name="place"></div><div class="field"><label>Resultado</label><select name="result"><option>Victoria</option><option>Derrota</option><option>Empate</option></select></div><div class="field"><label>Tiempo</label><input name="duration"></div><div class="field"><label>Monto</label><input type="number" step="0.01" name="amount"></div><button>Guardar</button></form>`;ef.onsubmit=async e=>{e.preventDefault();await api('events.save',{event:Object.fromEntries(new FormData(ef))});toast('Evento guardado');events()}};let x=await api('events.list');eventArea.innerHTML=x.items.length?`<table class="table"><tr><th>Fecha</th><th>Ejemplar</th><th>Lugar</th><th>Resultado</th><th></th></tr>${x.items.map(v=>`<tr><td>${esc(v.date)}</td><td>${esc(bs.find(b=>b.birdId===v.birdId)?.name||'')}</td><td>${esc(v.place)}</td><td>${esc(v.result)}</td><td><button class="danger" data-id="${v.eventId}">Eliminar</button></td></tr>`).join('')}</table>`:'<div class="empty">Sin eventos.</div>';eventArea.onclick=async e=>{if(e.target.dataset.id&&confirm('¿Eliminar evento?')){await api('events.delete',{eventId:e.target.dataset.id});events()}}}
 async function stats(){if(cryLocked('stats')){cryLockScreen('stats');return;}let [sr,br,er]=await Promise.all([api('stats.summary'),api('birds.list'),api('events.list')]);let bs=Array.isArray(br.items)?br.items:[],ev=Array.isArray(er.items)?er.items:[];const calc=list=>{let wins=list.filter(x=>/victoria/i.test(x.result||'')).length,losses=list.filter(x=>/derrota/i.test(x.result||'')).length,draws=list.filter(x=>/empate/i.test(x.result||'')).length,total=list.length;return{wins,losses,draws,total,effectiveness:total?Math.round(wins/total*100):0}};const trabaNames=[...new Set(bs.map(b=>b.farm).filter(Boolean))];contentEl.innerHTML=`<div class="stats-filterbar"><button class="active" data-statmode="general">General</button><button data-statmode="bird">Por ejemplar</button><button data-statmode="farm">Por traba</button><select id="statsEntity" class="hidden"></select></div><div id="statsView"></div>`;function paint(mode='general',id=''){let data=sr,label='Estadísticas generales';if(mode==='bird'){let b=bs.find(x=>x.birdId===id)||bs[0];if(b){data=calc(ev.filter(x=>x.birdId===b.birdId));label=`Ejemplar: ${b.name||b.plate||'Sin nombre'}`}}else if(mode==='farm'){let farm=id||trabaNames[0]||'';let ids=new Set(bs.filter(x=>x.farm===farm).map(x=>x.birdId));data=calc(ev.filter(x=>ids.has(x.birdId)));label=`Traba: ${farm||'Sin traba'}`}let mx=Math.max(data.wins||0,data.losses||0,data.draws||0,1);statsView.innerHTML=`<div class="panel"><div class="toolbar"><div><span class="eyebrow">RENDIMIENTO</span><h3>${esc(label)}</h3></div></div><div class="grid"><div class="card"><span>Total</span><strong>${data.total||0}</strong></div><div class="card"><span>Victorias</span><strong>${data.wins||0}</strong></div><div class="card"><span>Derrotas</span><strong>${data.losses||0}</strong></div><div class="card"><span>Efectividad</span><strong>${data.effectiveness||0}%</strong></div></div><div class="chart-bars">${[['Victorias',data.wins||0],['Derrotas',data.losses||0],['Empates',data.draws||0]].map(x=>`<div><i style="height:${x[1]/mx*140}px"></i><b>${x[1]}</b><br><small>${x[0]}</small></div>`).join('')}</div></div>`}function mode(m){document.querySelectorAll('[data-statmode]').forEach(b=>b.classList.toggle('active',b.dataset.statmode===m));if(m==='general'){statsEntity.classList.add('hidden');paint()}else{statsEntity.classList.remove('hidden');statsEntity.innerHTML=m==='bird'?bs.map(b=>`<option value="${esc(b.birdId)}">${esc(b.name||b.plate||'Ejemplar')}</option>`).join(''):trabaNames.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');paint(m,statsEntity.value);statsEntity.onchange=()=>paint(m,statsEntity.value)}}document.querySelector('.stats-filterbar').onclick=e=>{let b=e.target.closest('[data-statmode]');if(b)mode(b.dataset.statmode)};mode('general')}
