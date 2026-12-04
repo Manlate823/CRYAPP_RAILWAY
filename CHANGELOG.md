@@ -140,3 +140,7 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (ac8dd46cec94a218502817bedbaa9c1f7a3da22d). Respaldos verificados: backup/pre-diseno-dashboard-20261204-main y backup/pre-diseno-dashboard-20261204-web.
 - Se verificaron el Dashboard anterior, la bitácora y la versión publicada. Se conservaron contadores, historial y gráfica; se reemplazó el carrusel grande por seis fichas recientes en cuadrícula compacta y se ajustó la jerarquía visual.
 - Pruebas simuladas: orden por fecha, máximo de fichas, apertura, error de carga y presencia de indicadores existentes.
+
+## 2026-12-04 — Reversión del último rediseño del Dashboard
+- Web (ab72bdc7cfce18147418a7550bae7d4a365cb092). Respaldos verificados: backup/pre-reversion-dashboard-20261204-main y backup/pre-reversion-dashboard-20261204-web.
+- Se restauraron únicamente los tres archivos del rediseño, con sus versiones verificadas del respaldo anterior. Se mantienen las funciones y cambios previos de Ejemplares y el resto de CryApp.
