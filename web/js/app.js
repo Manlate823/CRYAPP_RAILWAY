@@ -264,6 +264,34 @@ function bindDashboardBirdActions(){
   if(current==='birds')document.getElementById('newBird')?.click();
  };
 }
+
+// Genera un PNG derivado localmente; no modifica la fotografía original.
+let cryCutoutModule;
+const cryCutoutCache=new Map();
+async function cryHeadCutout(bird){
+ const key=bird.photoUrl+'|'+(bird.photoFocus||'');
+ if(cryCutoutCache.has(key))return cryCutoutCache.get(key);
+ const task=(async()=>{
+  const response=await fetch(bird.photoUrl);
+  if(!response.ok)throw new Error('Foto no disponible');
+  const bitmap=await createImageBitmap(await response.blob());
+  const focus=/^(\d{1,3}),(\d{1,3})$/.exec(bird.photoFocus||'');
+  const x=focus?Number(focus[1])/100:.5,y=focus?Number(focus[2])/100:.23;
+  const side=Math.min(bitmap.width,bitmap.height)*.65;
+  const sx=Math.max(0,Math.min(bitmap.width-side,x*bitmap.width-side*.5));
+  const sy=Math.max(0,Math.min(bitmap.height-side,y*bitmap.height-side*.25));
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+  canvas.getContext('2d').drawImage(bitmap,sx,sy,side,side,0,0,512,512);bitmap.close();
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  cryCutoutModule ||= import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
+  const {removeBackground}=await cryCutoutModule;
+  const png=await removeBackground(blob,{output:{format:'image/png'}});
+  return URL.createObjectURL(png);
+ })();
+ cryCutoutCache.set(key,task);
+ task.catch(()=>cryCutoutCache.delete(key));
+ return task;
+}
 function renderDashboardCover(birds,failed=false){
  const featured=document.querySelector('[data-dash-feature]'),image=document.querySelector('[data-dash-image]');
  const grid=document.getElementById('dashBirdCards'),summary=document.getElementById('birdSummary');
@@ -278,6 +306,9 @@ function renderDashboardCover(birds,failed=false){
   image.classList.toggle('cry-dash-logo',!bird?.photoUrl);
   image.classList.toggle('cry-dash-focussed',Boolean(position));
   if(position)image.querySelector('img').style.objectPosition=position;
+  const original=image.querySelector('img');
+  if(bird?.photoUrl)cryHeadCutout(bird).then(url=>{if(original.isConnected&&image.contains(original)){original.src=url;original.style.objectPosition='center';image.classList.add('cry-dash-cutout');}}).catch(()=>{});
+  image.classList.remove('cry-dash-cutout');
   featured.innerHTML=bird?`<span class="cry-dash-kicker">Ejemplar destacado</span><h1>${esc(bird.name||birdIdentity(bird))}</h1><p>${[bird.plate?'#'+bird.plate:'',bird.plateColor,bird.sex,bird.farm].filter(Boolean).map(esc).join(' · ')}</p><button type="button" class="secondary cry-dash-open">Ver ficha</button>`:`<h1>${esc(session?.user?.farmName||'Mi criadero')}</h1><p>${failed?'No se pudieron cargar los ejemplares.':'Registra un ejemplar para destacarlo aquí.'}</p>`;
   const open=featured.querySelector('.cry-dash-open');
   if(open)open.onclick=()=>openBirdProfile(bird);
