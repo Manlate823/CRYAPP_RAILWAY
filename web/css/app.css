@@ -949,3 +949,24 @@ button:not(:disabled):active{transform:scale(.985)}
 #content #birdCameraButton:focus-visible,#content #birdGalleryButton:focus-visible{outline:2px solid #ffe1a2;outline-offset:3px}
 @media(max-width:560px){#content .bird-upload-zone .actions{display:grid;grid-template-columns:minmax(0,1fr)}#content #birdCameraButton,#content #birdGalleryButton{width:100%}}
 @media(prefers-reduced-motion:reduce){#content #birdCameraButton,#content #birdGalleryButton{transition:none}#content #birdCameraButton:hover,#content #birdGalleryButton:hover{transform:none}}
+
+/* Formulario de ejemplares */
+#content #birdForm .bird-editor-pro{display:grid;grid-template-columns:minmax(235px,.85fr) minmax(0,1.65fr);gap:22px;align-items:start;padding:clamp(12px,2.4vw,24px);margin-block:16px;border:1px solid #46382d;border-radius:18px;background:#111419}
+#content #birdForm .bird-upload-zone{display:grid;gap:14px;min-width:0;padding:12px;border-radius:14px;background:#191b20}
+#content #birdForm .photo-preview-shell{display:grid;place-items:center;min-height:0;height:auto;aspect-ratio:4/3;border-color:#564031;border-radius:11px}
+#content #birdForm .photo-preview-shell .photo-preview{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:5px;object-fit:contain}
+#content #birdForm .photo-badge{bottom:8px;left:8px;font-size:.65rem;letter-spacing:.06em}
+#content #birdForm .bird-upload-zone .actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#content #birdForm .bird-editor-details{min-width:0;display:grid;gap:14px}
+#content #birdForm .bird-editor-intro{padding:0 0 12px;border-bottom:1px solid #4c3829}
+#content #birdForm .bird-editor-intro h3{margin:0 0 6px;color:#f8e5be;font-size:clamp(1.25rem,2.8vw,1.65rem)}
+#content #birdForm .bird-editor-intro p{margin:0;color:#c2b8ad}
+#content #birdForm .bird-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#content #birdForm .bird-editor-fields .field{min-width:0;margin:0}
+#content #birdForm .bird-editor-fields :is(input,select){min-width:0;width:100%;min-height:46px;border-radius:9px;border-color:#514237;background:#0d1015}
+#content #birdForm .bird-editor-fields :is(input,select):focus-visible{outline:2px solid #deab56;outline-offset:2px}
+#content #birdForm .bird-editor-section{grid-column:1/-1;color:#eac579;border-top:1px solid #44372a;padding-top:12px;margin:4px 0 0;font-size:.92rem}
+#content #birdForm .bird-editor-footer{display:flex;justify-content:flex-end;border-top:1px solid #44372a;padding-top:14px}
+#content #birdForm .bird-save-btn{min-width:min(100%,180px);border-radius:999px}
+@media(max-width:850px){#content #birdForm .bird-editor-pro{grid-template-columns:minmax(0,1fr);gap:16px}#content #birdForm .photo-preview-shell{aspect-ratio:auto;height:clamp(175px,48vw,315px)}}
+@media(max-width:560px){#content #birdForm .bird-editor-fields{grid-template-columns:minmax(0,1fr)}#content #birdForm .bird-save-btn{width:100%}#content #birdForm .bird-editor-fields :is(input,select){font-size:16px}}
