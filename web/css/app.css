@@ -1168,3 +1168,9 @@ button:not(:disabled):active{transform:scale(.985)}
 
 #content .cry-dash-image.cry-dash-fixed{display:grid;place-items:center;min-width:0;background:radial-gradient(ellipse,#63101666,transparent 72%)}
 #content .cry-dash-image.cry-dash-fixed img{width:88%;height:100%;max-height:245px;object-fit:contain!important;filter:drop-shadow(0 0 14px #d99b3544)}
+
+/* 2026-12-04: retrato protagonista sobresaliente */
+#content>.cry-dash-cover{overflow:visible!important;margin-top:64px;grid-template-columns:minmax(0,34fr) minmax(0,66fr)!important}
+#content .cry-dash-cover .cry-dash-image.cry-dash-fixed{overflow:visible!important;max-height:none;min-height:270px!important;isolation:isolate}
+#content .cry-dash-cover .cry-dash-image.cry-dash-fixed img{inset:auto auto 0 50%;transform:translateX(-50%);width:125%;height:calc(100% + 90px);max-width:none;max-height:none;object-fit:contain!important;object-position:center bottom!important;pointer-events:none}
+@media(max-width:740px){#content>.cry-dash-cover{grid-template-columns:minmax(0,1fr)!important;margin-top:48px}#content .cry-dash-cover .cry-dash-image.cry-dash-fixed{min-height:220px!important;aspect-ratio:4/3}#content .cry-dash-cover .cry-dash-image.cry-dash-fixed img{width:100%;height:calc(100% + 65px)}#content .cry-dash-copy{grid-template-columns:minmax(0,1fr)!important}}
