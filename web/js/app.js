@@ -274,14 +274,21 @@ async function cryHeadCutout(bird){
  const task=(async()=>{
   const response=await fetch(bird.photoUrl);
   if(!response.ok)throw new Error('Foto no disponible');
-  const bitmap=await createImageBitmap(await response.blob());
+  const source=await response.blob();
+  const bitmap=await createImageBitmap(source);
+  let box=null;
+  if(crySubscription.plan==='premium'){try{const photo=await file64(new File([source],'ejemplar.jpg',{type:source.type||'image/jpeg'}),640,.65);box=(await api('ai.photoFocus',{photo}))?.box||null;}catch{}}
+
   const focus=/^(\d{1,3}),(\d{1,3})$/.exec(bird.photoFocus||'');
   const x=focus?Number(focus[1])/100:.5,y=focus?Number(focus[2])/100:.23;
   const side=Math.min(bitmap.width,bitmap.height)*.42;
   const sx=Math.max(0,Math.min(bitmap.width-side,x*bitmap.width-side*.5));
   const sy=Math.max(0,Math.min(bitmap.height-side,y*bitmap.height-side*.38));
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
-  canvas.getContext('2d').drawImage(bitmap,sx,sy,side,side,0,0,512,512);bitmap.close();
+  let left=sx,top=sy,w=side,h=side;
+  if(box){left=box.left*bitmap.width/100;top=box.top*bitmap.height/100;w=(box.right-box.left)*bitmap.width/100;h=(box.bottom-box.top)*bitmap.height/100;}
+  const scale=512/Math.max(w,h);canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  canvas.getContext('2d').drawImage(bitmap,left,top,w,h,0,0,canvas.width,canvas.height);bitmap.close();
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
   cryCutoutModule ||= import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
   const {removeBackground}=await cryCutoutModule;
