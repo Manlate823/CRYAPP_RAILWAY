@@ -794,12 +794,12 @@ async function messages(){
   contentEl.innerHTML=`<section class="connect-v217 cry-chat-workspace" id="cryChatWorkspace">
     <div class="connect-top"><h1>Mensajes</h1><button id="msgNewChat" type="button" class="connect-primary">＋ Nuevo chat</button></div>
     <div class="connect-layout">
-      <aside class="connect-sidebar">
+      <div class="connect-sidebar" role="region" aria-label="Contactos y conversaciones">
         <div class="connect-tabs"><button class="active" id="tabUsers">Usuarios</button><button id="tabRecent">Conversaciones</button></div>
         <div class="connect-search"><span>⌕</span><input id="msgSearch" placeholder="Buscar nombre, criadero o correo…"><button id="msgRefresh" title="Actualizar">↻</button></div>
         <div id="msgDirectoryInfo" class="connect-info">Cargando usuarios registrados…</div>
         <div id="msgContacts" class="connect-users"></div>
-      </aside>
+      </div>
       <main class="connect-chat">
         <div id="msgEmpty" class="connect-welcome"><div class="connect-logo"><img src="${ICON.messages}" alt=""></div><h2>Selecciona una conversación</h2><p>Elige un contacto para enviarle un mensaje.</p></div>
         <div id="msgChat" class="msg-chat hidden"><header class="connect-chat-head"><button id="msgBack" class="connect-back" type="button" aria-label="Volver a conversaciones">‹</button><button id="msgPeerProfileBtn" class="connect-peer-profile-btn" type="button" title="Ver perfil"><div id="msgPeerAvatarSlot"><span class="msg-avatar">C</span></div></button><div class="connect-peer"><button id="msgPeerNameBtn" class="connect-peer-name-btn" type="button"><b id="msgPeerName">Criador</b></button><small id="msgPeerFarm">CryApp</small></div><span class="connect-online" id="msgPeerStatus">● Estado desconocido</span></header><div id="msgThread" class="msg-thread"></div><div id="msgAttachPreview" class="msg-attach-preview hidden"></div><div id="msgEmojiPanel" class="cry-chat-emojis" role="group" aria-label="Emojis" hidden></div><form id="msgForm" class="msg-compose connect-compose"><button class="msg-clip" id="msgAttachBtn" type="button" title="Adjuntar foto o archivo" aria-label="Adjuntar foto o archivo">＋</button><input id="msgFile" class="msg-file-native" type="file" accept="image/*,.pdf,.doc,.docx" tabindex="-1" aria-hidden="true"><textarea id="msgText" rows="1" aria-label="Mensaje" placeholder="Escribe un mensaje…"></textarea><button type="button" class="cry-chat-emoji-toggle" id="msgEmojiToggle" aria-label="Seleccionar emoji" aria-controls="msgEmojiPanel" aria-expanded="false">😊</button><button type="submit" class="msg-send-btn">Enviar ➜</button></form></div>
