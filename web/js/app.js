@@ -178,7 +178,7 @@ case 'auth.backup':return await tnRequest('/api/auth/backup');
  case 'messages.presence':return await tnRequest('/api/modules/presence','POST',{});
  case 'messages.contacts':return await tnRequest('/api/modules/contacts');
  case 'messages.thread':return await tnRequest('/api/modules/thread/'+encodeURIComponent(data.peerId));
- case 'messages.send':return await tnRequest('/api/modules/messages','POST',{recipientId:data.recipientId,text:data.text});
+ case 'messages.send':return await tnRequest('/api/modules/messages','POST',{recipientId:data.recipientId,text:data.text,attachment:data.attachment},{timeoutMs:30000});
  case 'messages.notices':return await tnRequest('/api/modules/message_notices');
  case 'messages.read':return await tnRequest('/api/modules/read/'+encodeURIComponent(data.peerId),'POST',{messageId:data.messageId});
  case 'ai.ask':return await tnRequest('/api/ai/ask','POST',data);
@@ -217,7 +217,9 @@ async function enter(){applyCryDensity();auth.classList.add('hidden');app.classL
 function paintUser(){let u=session?.user||{};const emailEl=document.getElementById('userEmail'),nameEl=document.getElementById('userName'),roleEl=document.getElementById('userRole'),avatarEl=document.getElementById('userAvatar');if(emailEl)emailEl.textContent=u.email||'';if(nameEl)nameEl.textContent=u.name||'Mi cuenta';if(roleEl)roleEl.textContent=u.role||'';if(avatarEl)avatarEl.src=u.photoUrl||'assets/CryApp_Logo_transparente.png'}
 function renderNav(){if(!navEl)return;const groups=[['CRIADERO',['dashboard','birds','events','stats','breeding']],['GENEALOGÍA',['genealogy','familytree','inbreeding']],['COMUNIDAD',['messages','market']],['HERRAMIENTAS',['ai','reports','subscriptions','prohub']],['SISTEMA',['settings']]];navEl.innerHTML=groups.map(g=>`<div class="nav-group"><small>${g[0]}</small>${g[1].map(id=>{let m=modules.find(x=>x[0]===id);return m?`<button class="navbtn" data-route="${m[0]}"><span class="nav-icon-wrap"><img class="nav-icon" src="${m[1]}" alt=""></span><span>${m[2]}${cryLocked(id)?' 🔒':''}</span></button>`:''}).join('')}</div>`).join('');navEl.onclick=e=>{let b=e.target.closest('[data-route]');if(b)route(b.dataset.route)}}
 function setHead(t,s){if(titleEl)titleEl.textContent=t;if(subtitleEl)subtitleEl.textContent=s;document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.route===current))}
+let cleanupChatMedia;
 async function route(r){
+  cleanupChatMedia?.();cleanupChatMedia=null;
   try{
     if(r!=='messages'&&typeof stopMsgPolling==='function')stopMsgPolling();
     current=r;
@@ -980,7 +982,7 @@ async function messages(){
       </div>
       <main class="connect-chat">
         <div id="msgEmpty" class="connect-welcome"><div class="connect-logo"><img src="${ICON.messages}" alt=""></div><h2>Selecciona una conversación</h2><p>Elige un contacto para enviarle un mensaje.</p></div>
-        <div id="msgChat" class="msg-chat hidden"><header class="connect-chat-head"><button id="msgBack" class="connect-back" type="button" aria-label="Volver a conversaciones">‹</button><button id="msgPeerProfileBtn" class="connect-peer-profile-btn" type="button" title="Ver perfil"><div id="msgPeerAvatarSlot"><span class="msg-avatar">C</span></div></button><div class="connect-peer"><button id="msgPeerNameBtn" class="connect-peer-name-btn" type="button"><b id="msgPeerName">Criador</b></button><small id="msgPeerFarm">CryApp</small></div><span class="connect-online" id="msgPeerStatus">● Estado desconocido</span></header><div id="msgThread" class="msg-thread"></div><div id="msgAttachPreview" class="msg-attach-preview hidden"></div><div id="msgEmojiPanel" class="cry-chat-emojis" role="group" aria-label="Emojis" hidden></div><form id="msgForm" class="msg-compose connect-compose"><button class="msg-clip" id="msgAttachBtn" type="button" title="Adjuntar foto o archivo" aria-label="Adjuntar foto o archivo">＋</button><input id="msgFile" class="msg-file-native" type="file" accept="image/*,.pdf,.doc,.docx" tabindex="-1" aria-hidden="true"><textarea id="msgText" rows="1" aria-label="Mensaje" placeholder="Escribe un mensaje…"></textarea><button type="button" class="cry-chat-emoji-toggle" id="msgEmojiToggle" aria-label="Seleccionar emoji" aria-controls="msgEmojiPanel" aria-expanded="false">😊</button><button type="submit" class="msg-send-btn">Enviar ➜</button></form></div>
+        <div id="msgChat" class="msg-chat hidden"><header class="connect-chat-head"><button id="msgBack" class="connect-back" type="button" aria-label="Volver a conversaciones">‹</button><button id="msgPeerProfileBtn" class="connect-peer-profile-btn" type="button" title="Ver perfil"><div id="msgPeerAvatarSlot"><span class="msg-avatar">C</span></div></button><div class="connect-peer"><button id="msgPeerNameBtn" class="connect-peer-name-btn" type="button"><b id="msgPeerName">Criador</b></button><small id="msgPeerFarm">CryApp</small></div><span class="connect-online" id="msgPeerStatus">● Estado desconocido</span></header><div id="msgThread" class="msg-thread"></div><div id="msgAttachPreview" class="msg-attach-preview hidden"></div><div id="msgEmojiPanel" class="cry-chat-emojis" role="group" aria-label="Emojis" hidden></div><form id="msgForm" class="msg-compose connect-compose"><button class="msg-clip" id="msgAttachBtn" type="button" title="Adjuntar foto" aria-label="Adjuntar foto">＋</button><input id="msgFile" class="msg-file-native" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><button type="button" id="msgVoiceBtn" class="msg-clip" aria-label="Grabar nota de voz">🎙</button><textarea id="msgText" rows="1" aria-label="Mensaje" placeholder="Escribe un mensaje…"></textarea><button type="button" class="cry-chat-emoji-toggle" id="msgEmojiToggle" aria-label="Seleccionar emoji" aria-controls="msgEmojiPanel" aria-expanded="false">😊</button><button type="submit" class="msg-send-btn">Enviar ➜</button></form></div>
       </main>
     </div>
     <div id="msgProfileModal" class="connect-profile-modal hidden" role="dialog" aria-modal="true">
@@ -1021,11 +1023,115 @@ async function messages(){
   function closeUserProfile(){$m('msgProfileModal')?.classList.add('hidden')}
   $m('msgProfileClose')?.addEventListener('click',closeUserProfile);
   $m('msgProfileModal')?.addEventListener('click',e=>{if(e.target?.id==='msgProfileModal')closeUserProfile()});
-  async function loadContacts(silent=false){try{if(info&&!silent)info.textContent='Buscando usuarios registrados…';let r=await api('messages.contacts');if(!list?.isConnected)return;const next=Array.isArray(r.items)?r.items.filter(x=>!isDeletedContact(x)):[];if(!silent||JSON.stringify(contacts)!==JSON.stringify(next)){contacts=next;paintContacts()}if(cryMsgPeer){let p=contacts.find(x=>x.userId===cryMsgPeer),st=$m('msgPeerStatus');if(!p){workspace.classList.remove('has-open-chat');cryMsgPeer=null;stopMsgPolling();$m('msgChat')?.classList.add('hidden');$m('msgEmpty')?.classList.remove('hidden')}if(st&&p){st.textContent=p.online?'● En línea':'● Desconectado';st.style.color=p.online?'#22c55e':'#ef4444';}}if(!silent)refreshMessageBell()}catch(e){if(silent)return;if(info)info.textContent='No se pudo cargar el directorio';if(list)list.innerHTML=`<div class="connect-no-users"><b>Error de conexión</b><span>${esc(e.message)}</span><button id="retryUsers">Reintentar</button></div>`;$m('retryUsers')?.addEventListener('click',loadContacts)}}
-  async function openPeer(pid){if(!contacts.some(x=>x.userId===pid))return;workspace.classList.add('has-open-chat');cryMsgPeer=pid;paintContacts();let p=contacts.find(x=>x.userId===pid)||{};$m('msgEmpty')?.classList.add('hidden');$m('msgChat')?.classList.remove('hidden');const peerName=$m('msgPeerName'),peerFarm=$m('msgPeerFarm');if(peerName)peerName.textContent=p.name||'Criador';if(peerFarm)peerFarm.textContent=p.farmName||p.email||'CryApp';let status=$m('msgPeerStatus');if(status){status.textContent=p.online?'● En línea':'● Desconectado';status.style.color=p.online?'#22c55e':'#ef4444';}let av=$m('msgPeerAvatarSlot');if(av)av.innerHTML=avatarMarkup(p);await loadThread(true);stopMsgPolling();cryMsgTimer=setInterval(()=>{if(!document.hidden&&current==='messages'&&cryMsgPeer)loadThread(false)},7000);const peerProfileBtn=$m('msgPeerProfileBtn'),peerNameBtn=$m('msgPeerNameBtn');if(peerProfileBtn)peerProfileBtn.onclick=()=>openUserProfile(pid);if(peerNameBtn)peerNameBtn.onclick=()=>openUserProfile(pid);if(!matchMedia('(max-width:850px)').matches)setTimeout(()=>$m('msgText')?.focus(),80)}
-  async function loadThread(scroll){const peerId=cryMsgPeer,token=session?.token,viewerId=session?.user?.userId;if(!peerId||!token||!viewerId)return;try{let r=await api('messages.thread',{peerId}),thread=$m('msgThread');if(!workspace.isConnected||!thread||cryMsgPeer!==peerId||session?.token!==token)return;if(r.viewerId!==viewerId||r.peerId!==peerId){thread.replaceChildren();throw Error('No se pudo verificar la privacidad de esta conversación.')}const a=Array.isArray(r.items)?r.items.filter(m=>(m.senderId===viewerId&&m.recipientId===peerId)||(m.senderId===peerId&&m.recipientId===viewerId)):[];const atBottom=thread.scrollHeight-thread.scrollTop-thread.clientHeight<80;thread.innerHTML=a.length?a.map(m=>{let mine=m.senderId===session.user.userId,media=m.contentUrl?(m.type==='image'?`<a href="${esc(m.contentUrl)}" target="_blank"><img class="msg-media" src="${esc(m.contentUrl)}"></a>`:`<a class="msg-file" href="${esc(m.contentUrl)}" target="_blank">📎 Abrir archivo</a>`):'';return `<div class="msg-row ${mine?'mine':'theirs'}">${mine?'':avatarMarkup(contacts.find(x=>x.userId===cryMsgPeer)||{},'msg-thread-avatar')}<div class="msg-bubble">${media}${m.text?`<p>${esc(m.text)}</p>`:''}<small>${m.createdAt?new Date(m.createdAt).toLocaleString('es-DO',{hour:'2-digit',minute:'2-digit'}):''} ${mine?(m.status==='READ'?'✓✓':'✓'):''}</small></div>${mine?`<button class="msg-delete-own" type="button" data-delete-msg="${esc(m.messageId)}" title="Eliminar para ambos" aria-label="Eliminar mi mensaje para ambos">⋮</button>`:''}</div>`}).join(''):'<div class="connect-first"><b>👋 Inicia la conversación</b><span>Escribe el primer mensaje a este usuario.</span></div>';thread.onclick=async e=>{const btn=e.target.closest('[data-delete-msg]');if(!btn)return;if(!confirm('¿Eliminar este mensaje para ambos usuarios? Esta acción no se puede deshacer.'))return;btn.disabled=true;try{await api('messages.delete',{messageId:btn.dataset.deleteMsg});await loadThread(false);toast('Mensaje eliminado para ambos')}catch(err){btn.disabled=false;toast(err.message)}};if(scroll||atBottom)thread.scrollTop=thread.scrollHeight;const latestIncoming=a.findLast(m=>m.senderId===peerId);if(!document.hidden&&latestIncoming)await api('messages.read',{peerId,messageId:latestIncoming.messageId}).catch(()=>{});refreshMessageBell()}catch(e){toast(e.message)}}
-  if(search)search.oninput=paintContacts;const refreshBtn=$m('msgRefresh'),newChatBtn=$m('msgNewChat'),tabUsers=$m('tabUsers'),tabRecent=$m('tabRecent'),backBtn=$m('msgBack');if(refreshBtn)refreshBtn.onclick=loadContacts;if(newChatBtn)newChatBtn.onclick=()=>{if(workspace.classList.contains('has-open-chat'))backBtn?.click();showRecent=false;tabUsers?.classList.add('active');tabRecent?.classList.remove('active');if(search){search.value='';search.focus()}paintContacts()};if(tabUsers)tabUsers.onclick=()=>{showRecent=false;tabUsers.classList.add('active');tabRecent?.classList.remove('active');paintContacts()};if(tabRecent)tabRecent.onclick=()=>{showRecent=true;tabRecent.classList.add('active');tabUsers?.classList.remove('active');paintContacts()};if(backBtn)backBtn.onclick=()=>{setEmojisOpen(false);document.activeElement?.blur();workspace.classList.remove('has-open-chat');$m('msgChat')?.classList.add('hidden');$m('msgEmpty')?.classList.remove('hidden');cryMsgPeer='';stopMsgPolling();paintContacts()};
-  const file=$m('msgFile'),preview=$m('msgAttachPreview'),form=$m('msgForm'),text=$m('msgText');const attachBtn=$m('msgAttachBtn');if(attachBtn&&file)attachBtn.onclick=()=>file.click();if(file&&preview)file.onchange=()=>{let f=file.files[0];preview.classList.toggle('hidden',!f);preview.innerHTML=f?`<span>📎 ${esc(f.name)}</span><button type="button" id="msgRemoveFile">×</button>`:'';$m('msgRemoveFile')?.addEventListener('click',()=>{file.value='';preview.classList.add('hidden')})};if(form&&text&&file&&preview)form.onsubmit=async e=>{e.preventDefault();if(!cryMsgPeer)return toast('Selecciona un usuario para chatear');let value=text.value.trim(),f=file.files[0];if(!value&&!f)return;let attachment=null;if(f){if(f.size>6*1024*1024)return toast('El archivo supera 6 MB');attachment=await file64(f)}let btn=form.querySelector('button[type=submit]')||form.querySelector('button:last-of-type');btn.disabled=true;btn.textContent='Enviando…';try{await api('messages.send',{recipientId:cryMsgPeer,text:value,attachment});text.value='';file.value='';preview.classList.add('hidden');await loadThread(true);await loadContacts()}catch(x){toast(x.message)}finally{btn.disabled=false;btn.textContent='Enviar ➜'}};
+  async function loadContacts(silent=false){try{if(info&&!silent)info.textContent='Buscando usuarios registrados…';let r=await api('messages.contacts');if(!list?.isConnected)return;const next=Array.isArray(r.items)?r.items.filter(x=>!isDeletedContact(x)):[];if(!silent||JSON.stringify(contacts)!==JSON.stringify(next)){contacts=next;paintContacts()}if(cryMsgPeer){let p=contacts.find(x=>x.userId===cryMsgPeer),st=$m('msgPeerStatus');if(!p){resetChatAttachments();workspace.classList.remove('has-open-chat');cryMsgPeer=null;stopMsgPolling();$m('msgChat')?.classList.add('hidden');$m('msgEmpty')?.classList.remove('hidden')}if(st&&p){st.textContent=p.online?'● En línea':'● Desconectado';st.style.color=p.online?'#22c55e':'#ef4444';}}if(!silent)refreshMessageBell()}catch(e){if(silent)return;if(info)info.textContent='No se pudo cargar el directorio';if(list)list.innerHTML=`<div class="connect-no-users"><b>Error de conexión</b><span>${esc(e.message)}</span><button id="retryUsers">Reintentar</button></div>`;$m('retryUsers')?.addEventListener('click',loadContacts)}}
+  async function openPeer(pid){if(!contacts.some(x=>x.userId===pid))return;if(cryMsgPeer!==pid)resetChatAttachments();workspace.classList.add('has-open-chat');cryMsgPeer=pid;paintContacts();let p=contacts.find(x=>x.userId===pid)||{};$m('msgEmpty')?.classList.add('hidden');$m('msgChat')?.classList.remove('hidden');const peerName=$m('msgPeerName'),peerFarm=$m('msgPeerFarm');if(peerName)peerName.textContent=p.name||'Criador';if(peerFarm)peerFarm.textContent=p.farmName||p.email||'CryApp';let status=$m('msgPeerStatus');if(status){status.textContent=p.online?'● En línea':'● Desconectado';status.style.color=p.online?'#22c55e':'#ef4444';}let av=$m('msgPeerAvatarSlot');if(av)av.innerHTML=avatarMarkup(p);await loadThread(true);stopMsgPolling();cryMsgTimer=setInterval(()=>{if(!document.hidden&&current==='messages'&&cryMsgPeer)loadThread(false)},7000);const peerProfileBtn=$m('msgPeerProfileBtn'),peerNameBtn=$m('msgPeerNameBtn');if(peerProfileBtn)peerProfileBtn.onclick=()=>openUserProfile(pid);if(peerNameBtn)peerNameBtn.onclick=()=>openUserProfile(pid);if(!matchMedia('(max-width:850px)').matches)setTimeout(()=>$m('msgText')?.focus(),80)}
+  async function loadThread(scroll){const peerId=cryMsgPeer,token=session?.token,viewerId=session?.user?.userId;if(!peerId||!token||!viewerId)return;try{let r=await api('messages.thread',{peerId}),thread=$m('msgThread');if(!workspace.isConnected||!thread||cryMsgPeer!==peerId||session?.token!==token)return;if(r.viewerId!==viewerId||r.peerId!==peerId){thread.replaceChildren();throw Error('No se pudo verificar la privacidad de esta conversación.')}const a=Array.isArray(r.items)?r.items.filter(m=>(m.senderId===viewerId&&m.recipientId===peerId)||(m.senderId===peerId&&m.recipientId===viewerId)):[];const signature=JSON.stringify(a);if(signature!==threadSignature){threadSignature=signature;const atBottom=thread.scrollHeight-thread.scrollTop-thread.clientHeight<80;thread.innerHTML=a.length?a.map(m=>{let mine=m.senderId===session.user.userId,media=m.attachmentType?`<button type="button" class="secondary" data-media-id="${esc(m.messageId)}" data-media-kind="${m.attachmentType==='image'?'image':'audio'}">${m.attachmentType==='image'?'Ver foto':'Abrir nota de voz'}</button>`:'';return `<div class="msg-row ${mine?'mine':'theirs'}">${mine?'':avatarMarkup(contacts.find(x=>x.userId===cryMsgPeer)||{},'msg-thread-avatar')}<div class="msg-bubble">${media}${m.text?`<p>${esc(m.text)}</p>`:''}<small>${m.createdAt?new Date(m.createdAt).toLocaleString('es-DO',{hour:'2-digit',minute:'2-digit'}):''} ${mine?(m.status==='READ'?'✓✓':'✓'):''}</small></div>${mine?`<button class="msg-delete-own" type="button" data-delete-msg="${esc(m.messageId)}" title="Eliminar para ambos" aria-label="Eliminar mi mensaje para ambos">⋮</button>`:''}</div>`}).join(''):'<div class="connect-first"><b>👋 Inicia la conversación</b><span>Escribe el primer mensaje a este usuario.</span></div>';thread.onclick=async e=>{const btn=e.target.closest('[data-delete-msg]');if(!btn){const media=e.target.closest('[data-media-id]');if(media)await openChatAttachment(media);return}if(!confirm('¿Eliminar este mensaje para ambos usuarios? Esta acción no se puede deshacer.'))return;btn.disabled=true;try{await api('messages.delete',{messageId:btn.dataset.deleteMsg});await loadThread(false);toast('Mensaje eliminado para ambos')}catch(err){btn.disabled=false;toast(err.message)}};for(const button of thread.querySelectorAll('[data-media-id]')){const node=openedMedia.get(button.dataset.mediaId);if(node)button.replaceWith(node)}if(scroll||atBottom)thread.scrollTop=thread.scrollHeight;}const latestIncoming=a.findLast(m=>m.senderId===peerId);if(!document.hidden&&latestIncoming)await api('messages.read',{peerId,messageId:latestIncoming.messageId}).catch(()=>{});refreshMessageBell()}catch(e){toast(e.message)}}
+  if(search)search.oninput=paintContacts;const refreshBtn=$m('msgRefresh'),newChatBtn=$m('msgNewChat'),tabUsers=$m('tabUsers'),tabRecent=$m('tabRecent'),backBtn=$m('msgBack');if(refreshBtn)refreshBtn.onclick=loadContacts;if(newChatBtn)newChatBtn.onclick=()=>{if(workspace.classList.contains('has-open-chat'))backBtn?.click();showRecent=false;tabUsers?.classList.add('active');tabRecent?.classList.remove('active');if(search){search.value='';search.focus()}paintContacts()};if(tabUsers)tabUsers.onclick=()=>{showRecent=false;tabUsers.classList.add('active');tabRecent?.classList.remove('active');paintContacts()};if(tabRecent)tabRecent.onclick=()=>{showRecent=true;tabRecent.classList.add('active');tabUsers?.classList.remove('active');paintContacts()};if(backBtn)backBtn.onclick=()=>{resetChatAttachments();setEmojisOpen(false);document.activeElement?.blur();workspace.classList.remove('has-open-chat');$m('msgChat')?.classList.add('hidden');$m('msgEmpty')?.classList.remove('hidden');cryMsgPeer='';stopMsgPolling();paintContacts()};
+  const file=$m('msgFile'),preview=$m('msgAttachPreview'),form=$m('msgForm'),text=$m('msgText');
+  const voice=$m('msgVoiceBtn'),sendButton=form.querySelector('[type="submit"]');
+  let draft,previewUrl,recorder,stream,recordTimer,epoch=0,threadSignature='',sending=false;
+  const openedMedia=new Map(),mediaUrls=new Map();
+  function mediaElement(url,kind){
+   const node=document.createElement(kind==='image'?'img':'audio');
+   node.src=url;node.className='msg-media';
+   if(kind==='audio')node.controls=true;else node.alt='Foto del mensaje';
+   return node;
+  }
+  function clearPreview(){
+   if(previewUrl)URL.revokeObjectURL(previewUrl);
+   previewUrl=null;draft=null;file.value='';preview.replaceChildren();preview.classList.add('hidden');
+  }
+  function setPreview(blob,kind){
+   clearPreview();draft={blob,kind};previewUrl=URL.createObjectURL(blob);
+   const remove=document.createElement('button');
+   remove.type='button';remove.textContent='Quitar adjunto';remove.onclick=clearPreview;
+   preview.append(mediaElement(previewUrl,kind),remove);preview.classList.remove('hidden');
+  }
+  function stopVoice(){
+   clearTimeout(recordTimer);
+   if(recorder?.state==='recording')recorder.stop();
+   stream?.getTracks().forEach(track=>track.stop());stream=null;recorder=null;
+   voice.textContent='🎙';voice.setAttribute('aria-label','Grabar nota de voz');
+  }
+  function resetChatAttachments(){
+   epoch++;stopVoice();clearPreview();text.value='';
+   for(const url of mediaUrls.values())URL.revokeObjectURL(url);
+   mediaUrls.clear();openedMedia.clear();threadSignature='';$m('msgThread')?.replaceChildren();
+  }
+  cleanupChatMedia=resetChatAttachments;
+  async function openChatAttachment(button){
+   const token=session?.token,mark=epoch,id=button.dataset.mediaId;
+   if(!token)return;
+   button.disabled=true;
+   try{
+    const response=await fetch('/api/modules/message_media/'+encodeURIComponent(id),{
+     headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(15000)
+    });
+    if(!response.ok)throw Error('No se pudo abrir el adjunto.');
+    const blob=await response.blob(),kind=button.dataset.mediaKind;
+    if(mark!==epoch||token!==session?.token||!button.isConnected)return;
+    if(!blob.type.startsWith(kind+'/'))throw Error('Formato de adjunto inválido.');
+    const url=URL.createObjectURL(blob),node=mediaElement(url,kind);
+    openedMedia.set(id,node);mediaUrls.set(id,url);button.replaceWith(node);
+   }catch(error){if(mark===epoch)toast(error.message)}
+   finally{button.disabled=false}
+  }
+  $m('msgAttachBtn').onclick=()=>file.click();
+  file.onchange=()=>{
+   const photo=file.files[0];
+   if(!photo)return;
+   if(!photo.type.startsWith('image/'))return toast('Selecciona una foto.');
+   if(photo.size>15*1024*1024)return toast('La foto supera 15 MB antes de comprimir.');
+   setPreview(photo,'image');
+  };
+  voice.onclick=async()=>{
+   if(recorder?.state==='recording'){stopVoice();return}
+   if(!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia)return toast('Este navegador no permite grabar audio aquí.');
+   const mark=epoch;voice.disabled=true;
+   try{
+    const input=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(mark!==epoch||!workspace.isConnected){input.getTracks().forEach(track=>track.stop());return}
+    stream=input;
+    const mimeType=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(type=>MediaRecorder.isTypeSupported(type));
+    if(!mimeType)throw Error('El navegador no admite un formato de audio compatible.');
+    const recording=new MediaRecorder(stream,{mimeType,audioBitsPerSecond:48000}),chunks=[];
+    recording.ondataavailable=event=>{if(event.data.size)chunks.push(event.data)};
+    recording.onstop=()=>{
+     if(mark!==epoch||!workspace.isConnected)return;
+     const blob=new Blob(chunks,{type:recording.mimeType.split(';')[0]});
+     if(!blob.size||blob.size>750000)return toast('La nota de voz está vacía o supera 750 KB.');
+     setPreview(blob,'audio');
+    };
+    recording.onerror=()=>{if(mark===epoch){stopVoice();toast('No se pudo grabar el audio.')}};
+    recorder=recording;recorder.start();
+    voice.textContent='■';voice.setAttribute('aria-label','Detener grabación');
+    recordTimer=setTimeout(stopVoice,60000);
+   }catch(error){if(mark===epoch){stopVoice();toast(error.name==='NotAllowedError'?'Permite el acceso al micrófono para grabar.':error.message)}}
+   finally{voice.disabled=false}
+  };
+  const encodeVoice=blob=>new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>resolve({mimeType:blob.type,base64:String(reader.result).split(',')[1]});
+   reader.onerror=()=>reject(Error('No se pudo preparar el audio.'));
+   reader.readAsDataURL(blob);
+  });
+  form.onsubmit=async event=>{
+   event.preventDefault();if(sending)return;
+   if(recorder?.state==='recording')return toast('Detén la grabación y revisa la nota antes de enviarla.');
+   const recipientId=cryMsgPeer,token=session?.token,mark=epoch,value=text.value.trim(),selected=draft;
+   if(!recipientId||(!value&&!selected))return;
+   sending=true;sendButton.disabled=true;sendButton.textContent='Enviando…';
+   try{
+    const attachment=selected?(selected.kind==='image'?await file64(selected.blob):await encodeVoice(selected.blob)):null;
+    if(attachment?.base64?.length>1000000)throw Error('El adjunto supera 750 KB. Usa una foto más pequeña o un audio más corto.');
+    if(mark!==epoch||token!==session?.token||!workspace.isConnected)return;
+    await api('messages.send',{recipientId,text:value,attachment});
+    if(mark!==epoch||token!==session?.token)return;
+    text.value='';if(draft===selected)clearPreview();
+    await loadThread(true);await loadContacts();
+   }catch(error){if(mark===epoch)toast(error.message)}
+   finally{sending=false;sendButton.disabled=false;sendButton.textContent='Enviar ➜'}
+  };
   const emojiPanel=$m('msgEmojiPanel'),emojiToggle=$m('msgEmojiToggle');
   const setEmojisOpen=open=>{
     emojiPanel.hidden=!open;
@@ -1108,12 +1214,13 @@ loginForm.onsubmit=async e=>{
  }
 };
 function cryShowLogin(){registerForm.classList.add('hidden');loginForm.classList.remove('hidden');['loginIntro','showForgot','showRegister','authSeparator','cry-auth-features'].forEach(id=>document.getElementById(id)?.classList.remove('hidden'));document.getElementById('registerBack')?.classList.add('hidden');authStatus.textContent=''}function cryShowRegistration(){loginForm.classList.add('hidden');['loginIntro','showForgot','showRegister','authSeparator','cry-auth-features'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));registerForm.classList.remove('hidden');document.getElementById('registerBack')?.classList.remove('hidden');authStatus.textContent='';regEmail.focus()}showRegister.onclick=cryShowRegistration;document.getElementById('registerBack').onclick=cryShowLogin;registerForm.onsubmit=async e=>{e.preventDefault();const email=regEmail.value.trim(),password=regPassword.value,name=regName.value.trim();if(name.length<2){authStatus.textContent='Escribe tu nombre o criadero (mínimo 2 caracteres).';return}if(password.length<12||password.length>72){authStatus.textContent='La contraseña debe tener entre 12 y 72 caracteres.';return}const btn=registerForm.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;authStatus.textContent='Creando tu cuenta…';try{await api('auth.register',{email,password,name});cryShowLogin();authStatus.textContent='Cuenta creada. Iniciando sesión…';try{const login=await api('auth.login',{email,password});session={token:login.token,user:login.user};localStorage.setItem('cryapp_truenas_session',JSON.stringify(session));regPassword.value='';document.getElementById('password').value='';authStatus.textContent='';toast('Bienvenido a CryApp');await enter()}catch(loginError){document.getElementById('email').value=email;regPassword.value='';authStatus.textContent='La cuenta fue creada, pero no se pudo iniciar sesión automáticamente: '+loginError.message+'. Intenta iniciar sesión manualmente.'}}catch(x){authStatus.textContent=x.message}finally{if(btn)btn.disabled=false}};
-logout.onclick=async()=>{await disconnectPushDevice().catch(()=>{});try{await api('auth.logout')}catch{}localStorage.removeItem('cryapp_truenas_session');localStorage.removeItem('cryapp_open_peer');location.reload()};
+logout.onclick=async()=>{cleanupChatMedia?.();await disconnectPushDevice().catch(()=>{});try{await api('auth.logout')}catch{}localStorage.removeItem('cryapp_truenas_session');localStorage.removeItem('cryapp_open_peer');location.reload()};
 window.addEventListener('storage',event=>{
  if(event.key!=='cryapp_truenas_session'||!session?.token)return;
  let nextToken;
  try{nextToken=JSON.parse(event.newValue||'null')?.token}catch{}
  if(nextToken===session.token)return;
+ cleanupChatMedia?.();
  session=null;
  stopMsgPolling();
  clearInterval(cryBellTimer);
