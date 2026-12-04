@@ -188,6 +188,7 @@ case 'auth.backup':return await tnRequest('/api/auth/backup');
  case 'messages.send':return await tnRequest('/api/modules/messages','POST',{recipientId:data.recipientId,text:data.text,attachment:data.attachment},{timeoutMs:30000});
  case 'messages.notices':return await tnRequest('/api/modules/message_notices');
  case 'messages.read':return await tnRequest('/api/modules/read/'+encodeURIComponent(data.peerId),'POST',{messageId:data.messageId});
+ case 'ai.photoFocus':return await tnRequest('/api/ai/photo-focus','POST',data);
  case 'ai.ask':return await tnRequest('/api/ai/ask','POST',data);
  case 'messages.delete':return await tnRequest('/api/modules/messages/'+encodeURIComponent(data.messageId),'DELETE');
  default:throw Error('El módulo «'+action+'» todavía no tiene endpoint en la API TrueNAS. No se guardó ningún cambio.');
@@ -273,10 +274,10 @@ function renderDashboardCover(birds,failed=false){
  const picture=(bird,eager=false)=>`<img src="${esc(bird?.photoUrl||logo)}" alt="${esc(bird?.photoUrl?birdIdentity(bird):'CryApp')}" loading="${eager?'eager':'lazy'}" decoding="async" onerror="this.onerror=null;this.src='assets/CryApp_Logo_transparente.png'">`;
  function show(bird){
   const position=bird?.photoUrl&&photoFocusPosition(bird.photoFocus);
-  image.innerHTML=position?`<div class="cry-dash-square">${picture(bird,true)}</div>`:picture(bird,true);
+  image.innerHTML=picture(bird,true);
   image.classList.toggle('cry-dash-logo',!bird?.photoUrl);
   image.classList.toggle('cry-dash-focussed',Boolean(position));
-  if(position)image.querySelector('.cry-dash-square img').style.objectPosition=position;
+  if(position)image.querySelector('img').style.objectPosition=position;
   featured.innerHTML=bird?`<span class="cry-dash-kicker">Ejemplar destacado</span><h1>${esc(bird.name||birdIdentity(bird))}</h1><p>${[bird.plate?'#'+bird.plate:'',bird.plateColor,bird.sex,bird.farm].filter(Boolean).map(esc).join(' · ')}</p><button type="button" class="secondary cry-dash-open">Ver ficha</button>`:`<h1>${esc(session?.user?.farmName||'Mi criadero')}</h1><p>${failed?'No se pudieron cargar los ejemplares.':'Registra un ejemplar para destacarlo aquí.'}</p>`;
   const open=featured.querySelector('.cry-dash-open');
   if(open)open.onclick=()=>openBirdProfile(bird);
@@ -296,7 +297,7 @@ function renderDashboardCover(birds,failed=false){
 }
 function dashboardNotesPanel(){
  return `<section class="panel cry-dash-notes" id="dashboardNotes">
-  <div class="toolbar"><div><h3>Notas del criadero</h3><p class="muted">Privadas para tu cuenta</p></div><button type="button" data-note-new>＋ Nueva nota</button></div>
+  <div class="toolbar"><div><h3>Bitácora del criadero</h3><p class="muted">Privadas para tu cuenta</p></div><div class="cry-note-controls"><select data-note-filter aria-label="Filtrar categoría"><option value="">Todas las categorías</option><option>General</option><option>Reproducción</option><option>Salud</option><option>Observación</option></select><button type="button" data-note-new>＋ Nueva nota</button></div></div>
   <form data-note-form hidden>
    <div class="field"><label>Categoría<select name="category"><option>General</option><option>Reproducción</option><option>Salud</option><option>Observación</option></select></label></div>
    <div class="field"><label>Nota<textarea name="text" rows="3" maxlength="1500" required></textarea></label></div>
@@ -320,6 +321,9 @@ function wireDashboardNotes(){
  const card=note=>`<article class="cry-note-card"><header>${avatarMarkup(session?.user||{})}<div><span class="cry-note-category">${esc(note.category)}</span><strong>${esc(session?.user?.name||'Mi cuenta')}</strong><small>${esc(formatDateDO(note.createdAt)||'')}</small></div></header>
   <p>${esc(note.text)}</p><div class="cry-note-thumbs">${(note.photos||[]).map(photoUrl).filter(Boolean).map(url=>`<button type="button" class="secondary" data-note-photo aria-label="Abrir foto de la nota"><img loading="lazy" alt="" src="${url}"></button>`).join('')}</div>
   <button type="button" class="secondary cry-note-delete" data-note-delete="${esc(note.id)}">Eliminar nota</button></article>`;
+ const filter=panel.querySelector("[data-note-filter]");
+ const renderNotes=()=>{const visible=notes.filter(n=>!filter.value||n.category===filter.value);grid.innerHTML=visible.length?visible.map(card).join(""):"<p class=\"muted\">No hay notas en esta categoría entre las notas cargadas.</p>"};
+ filter.onchange=renderNotes;
  const load=async(reset=true)=>{
   if(busy&&!reset)return;
   const version=++loadVersion;
@@ -329,7 +333,7 @@ function wireDashboardNotes(){
    if(!live()||version!==loadVersion)return;
    if(!Array.isArray(result.items))throw Error('No se pudieron leer las notas.');
    notes=reset?result.items:[...notes,...result.items];
-   grid.innerHTML=notes.length?notes.map(card).join(''):'<p class="muted">Aún no tienes notas guardadas.</p>';
+   renderNotes();
    more.hidden=!result.more;
   }catch(error){if(live()&&version===loadVersion)grid.textContent=error.message}
   finally{if(version===loadVersion){busy=false;more.disabled=false}}
@@ -382,7 +386,7 @@ function wireDashboardNotes(){
  load();
 }
 async function dashboard(){
-  if(crySubscription.plan==='free'){contentEl.innerHTML=`<section class="cry-dash-cover"><div class="cry-dash-image" data-dash-image></div><div class="cry-dash-copy"><div data-dash-feature aria-live="polite"><h1>Mi criadero</h1><p class="muted">Cargando ejemplares…</p></div><div class="hero-actions"><button type="button" id="dashNewBird">＋ Nuevo ejemplar</button><button type="button" class="secondary" onclick="route('profile')">Mi perfil</button></div></div></section><div class="cry-dash-bird-row"><section class="panel cry-dash-gallery"><div class="toolbar"><h3>Últimos ejemplares</h3><button type="button" class="secondary" onclick="route('birds')">Ver todos</button></div><div id="dashBirdCards" class="cry-dash-gallery-grid" aria-live="polite"></div></section><section class="panel cry-dash-summary"><h3>Estado del criadero</h3><div id="birdSummary" class="summary-list"><p class="muted">Cargando ejemplares…</p></div></section></div><div class="panel"><div class="toolbar"><div><span class="eyebrow">HISTORIAL</span><h3>Actividad reciente</h3></div></div><div id="recentActivity" aria-live="polite"><div class="empty">Cargando actividad…</div></div></div>${dashboardNotesPanel()}`;
+  if(crySubscription.plan==='free'){contentEl.innerHTML=`<section class="cry-dash-cover"><div class="cry-dash-image" data-dash-image></div><div class="cry-dash-copy"><div data-dash-feature aria-live="polite"><h1>Mi criadero</h1><p class="muted">Cargando ejemplares…</p></div><div class="hero-actions"><button type="button" id="dashNewBird">＋ Nuevo ejemplar</button><button type="button" class="secondary" onclick="route('profile')">Mi perfil</button></div><div class="cry-dash-bird-row"><section class="panel cry-dash-gallery"><div class="toolbar"><h3>Fotos recientes</h3><button type="button" class="secondary" onclick="route('birds')">Ver todos</button></div><div id="dashBirdCards" class="cry-dash-gallery-grid" aria-live="polite"></div></section><section class="panel cry-dash-summary"><h3>Estado del criadero</h3><div id="birdSummary" class="summary-list"><p class="muted">Cargando ejemplares…</p></div></section></div></div></section>${dashboardNotesPanel()}<div class="panel"><div class="toolbar"><div><span class="eyebrow">HISTORIAL</span><h3>Actividad reciente</h3></div></div><div id="recentActivity" aria-live="polite"><div class="empty">Cargando actividad…</div></div></div>`;
    bindDashboardBirdActions();wireDashboardNotes();
    const recent=document.getElementById('recentActivity');
    try{
@@ -392,12 +396,12 @@ async function dashboard(){
    return;
   }
 
-  contentEl.innerHTML=`<section class="cry-dash-cover"><div class="cry-dash-image" data-dash-image></div><div class="cry-dash-copy"><div data-dash-feature aria-live="polite"><h1>Mi criadero</h1><p class="muted">Cargando ejemplares…</p></div><div class="hero-actions"><button type="button" id="dashNewBird">＋ Nuevo ejemplar</button><button type="button" class="secondary" id="dashRegisterEvent">Registrar evento</button></div><div id="dashCoverPerformance" class="cry-cover-performance" hidden></div><div class="grid dash-kpis premium-kpis cry31-kpis"><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.birds}"></span><div><small>Ejemplares</small><strong id="kBirds">…</strong><em>registrados</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.events}"></span><div><small>Eventos</small><strong id="kEvents">…</strong><em>historial</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.stats}"></span><div><small>Efectividad</small><strong id="kEff">…</strong><em>rendimiento</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.market}"></span><div><small>Marketplace</small><strong id="kMarket">…</strong><em>publicaciones</em></div></div></div></div></section>
+  contentEl.innerHTML=`<section class="cry-dash-cover"><div class="cry-dash-image" data-dash-image></div><div class="cry-dash-copy"><div data-dash-feature aria-live="polite"><h1>Mi criadero</h1><p class="muted">Cargando ejemplares…</p></div><div class="hero-actions"><button type="button" id="dashNewBird">＋ Nuevo ejemplar</button><button type="button" class="secondary" id="dashRegisterEvent">Registrar evento</button></div><div id="dashCoverPerformance" class="cry-cover-performance" hidden></div><div class="grid dash-kpis premium-kpis cry31-kpis"><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.birds}"></span><div><small>Ejemplares</small><strong id="kBirds">…</strong><em>registrados</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.events}"></span><div><small>Eventos</small><strong id="kEvents">…</strong><em>historial</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.stats}"></span><div><small>Efectividad</small><strong id="kEff">…</strong><em>rendimiento</em></div></div><div class="card kpi-card"><span class="kpi-icon"><img src="${ICON.market}"></span><div><small>Marketplace</small><strong id="kMarket">…</strong><em>publicaciones</em></div></div></div><div class="cry-dash-bird-row"><section class="panel cry-dash-gallery"><div class="toolbar"><h3>Fotos recientes</h3><button type="button" class="secondary" onclick="route('birds')">Ver todos</button></div><div id="dashBirdCards" class="cry-dash-gallery-grid" aria-live="polite"></div></section><section class="panel cry-dash-summary"><h3>Estado del criadero</h3><div id="birdSummary" class="summary-list"><p class="muted">Cargando ejemplares…</p></div></section></div></div></section>${dashboardNotesPanel()}
   <div id="dashNotice" class="dash-notice hidden"></div>
-  <div class="cry-dash-bird-row"><section class="panel cry-dash-gallery"><div class="toolbar"><h3>Últimos ejemplares</h3><button type="button" class="secondary" onclick="route('birds')">Ver todos</button></div><div id="dashBirdCards" class="cry-dash-gallery-grid" aria-live="polite"></div></section><section class="panel cry-dash-summary"><h3>Estado del criadero</h3><div id="birdSummary" class="summary-list"><p class="muted">Cargando ejemplares…</p></div></section></div>
+  
   <div class="panel cry31-trend-panel"><div class="toolbar"><div><span class="eyebrow">EVOLUCIÓN DEL CRIADERO</span><h3>Actividad de los últimos 6 meses</h3></div><span class="pill">Registros reales</span></div><div id="cry31Monthly" class="cry31-monthly"><div class="empty">Cargando actividad…</div></div></div>
   <div class="dash-two"><div class="panel"><div class="toolbar"><div><span class="eyebrow">RENDIMIENTO</span><h3>Actividad</h3></div><span class="pill">CryApp</span></div><div id="performance" class="performance"><div class="empty">Los datos aparecerán al sincronizar.</div></div></div><div class="panel"><span class="eyebrow">ACCESOS RÁPIDOS</span><h3>Trabaja más rápido</h3><div class="quick-grid"><button onclick="route('familytree')">Árbol Genealógico</button><button onclick="route('breeding')">Reproducción</button><button onclick="route('messages')">Mensajes</button><button onclick="route('market')">Marketplace</button></div></div></div>
-  <div class="panel"><div class="toolbar"><div><span class="eyebrow">HISTORIAL</span><h3>Actividad reciente</h3></div><span class="muted">Últimos movimientos</span></div><div id="recentActivity" aria-live="polite"><div class="empty">Cargando actividad…</div></div></div>${dashboardNotesPanel()}`;
+  <div class="panel"><div class="toolbar"><div><span class="eyebrow">HISTORIAL</span><h3>Actividad reciente</h3></div><span class="muted">Últimos movimientos</span></div><div id="recentActivity" aria-live="polite"><div class="empty">Cargando actividad…</div></div></div>`;
   bindDashboardBirdActions();wireDashboardNotes();
   document.getElementById('dashRegisterEvent').onclick=async()=>{
    await route('events');
@@ -450,6 +454,8 @@ async function dashboard(){
     birdsList.forEach(x=>countMonth(x.createdAt||x.updatedAt,'birds'));
     eventsList.forEach(x=>countMonth(x.createdAt||x.date||x.updatedAt,'events'));
     const max=Math.max(1,...months.map(x=>x.birds+x.events));
+    const spark=(key,color)=>{const pts=months.map((m,i)=>`${8+i*36},${54-46*m[key]/max}`).join(" ");return `<svg viewBox="0 0 196 62" role="img" aria-label="${key==="birds"?"Ejemplares":"Eventos"} por mes"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`};
+    const cover=document.querySelector(".cry-dash-copy");if(cover){const trends=document.createElement("div");trends.className="cry-dash-sparks";trends.innerHTML=`<div>Ejemplares · 6 meses ${bs?spark("birds","#d66d7b"):"Sin datos"}</div><div>Eventos · 6 meses ${ev?spark("events","#e5c17e"):"Sin datos"}</div>`;cover.append(trends)}
     monthlyNode.innerHTML=`<div class="cry31-legend"><span><i class="cry31-dot birds"></i>Ejemplares</span><span><i class="cry31-dot events"></i>Eventos</span></div><div class="cry31-chart">${months.map(x=>`<div class="cry31-month"><div class="cry31-bars" title="${x.birds} ejemplares y ${x.events} eventos"><span class="cry31-bird-bar" style="height:${Math.max(x.birds?6:0,x.birds/max*100)}%"></span><span class="cry31-event-bar" style="height:${Math.max(x.events?6:0,x.events/max*100)}%"></span></div><b>${esc(x.label)}</b><small>${x.birds+x.events}</small></div>`).join('')}</div><p class="cry31-chart-foot">Se muestran registros con fecha disponible. Los meses sin registros aparecen en cero.</p>`;
   }
 
@@ -624,6 +630,23 @@ function birdEditor(b={}){
   focusEditor.hidden=!b.photoUrl;
   for(const control of [focusEnabled,focusX,focusY])control.addEventListener('input',paintFocus);
   if(b.photoUrl)paintFocus();
+  let visionVersion=0;
+  const detectHead=async(file)=>{
+   const version=++visionVersion;
+   if(crySubscription.plan!=='premium')return;
+   state.textContent='CryAI: detectando cabeza…';
+   try{
+    const photo=await file64(file,640,0.65);
+    if(!photo||photo.base64.length>480000)throw Error('Imagen demasiado grande');
+    const result=await api('ai.photoFocus',{photo});
+    if(version!==visionVersion||!form.isConnected||selectedPhoto!==file)return;
+    const f=result?.focus;
+    if(!f||!Number.isFinite(f.x)||!Number.isFinite(f.y)||f.x<0||f.x>100||f.y<0||f.y>100)throw Error('Sin detección');
+    focusX.value=String(Math.round(f.x));focusY.value=String(Math.round(f.y));focusEnabled.checked=true;paintFocus();
+    state.textContent='✓ Cabeza detectada por CryAI. Puedes ajustar el encuadre.';
+   }catch(_){if(version===visionVersion&&form.isConnected)state.textContent='Foto seleccionada. Ajusta el encuadre manualmente si lo necesitas.'}
+  };
+  for(const control of [focusEnabled,focusX,focusY])control.addEventListener('input',()=>{visionVersion++});
   const choosePhoto=event=>{
     const input=event.currentTarget;
     const file=input.files?.[0];
@@ -637,11 +660,13 @@ function birdEditor(b={}){
     focusX.value='50';focusY.value='20';paintFocus();
     state.textContent='✓ Foto seleccionada: '+file.name;
     state.className='upload-state ready';
+    void detectHead(file);
   };
   camera.addEventListener('change',choosePhoto);
   gallery.addEventListener('change',choosePhoto);
   form.addEventListener('submit',async e=>{
     e.preventDefault();
+    visionVersion++;
     const btn=form.querySelector('.bird-save-btn');
     try{
       btn.disabled=true; btn.textContent='Guardando…';

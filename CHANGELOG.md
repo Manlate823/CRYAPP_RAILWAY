@@ -1,3 +1,9 @@
+# 2026-12-04 — Dashboard (rama de revisión)
+- Portada grafito, vino y dorado; galería integrada y bitácora inmediatamente debajo.
+- Gráficas de líneas de registros mensuales reales en planes con acceso a eventos.
+- Encuadre CSS sin deformación; respeta el foco guardado de la portada. No incluye detección automática de cabeza.
+- Sin cambios en backend, base de datos ni otros módulos. Pendiente de pruebas visuales y despliegue.
+
 # Bitácora de CryApp Railway
 
 Registro permanente. Antes de modificar CryApp, consultar este archivo en main y revisar los commits recientes de ambas ramas. Después de cada cambio, registrar fecha, rama, archivos, motivo, commit, pruebas, despliegue y pendientes. No registrar secretos ni datos personales.
