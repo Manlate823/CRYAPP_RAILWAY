@@ -84,3 +84,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (dfc998ee69f0f7405564201c07b76f135b3b46fa): activación, desactivación y prueba en Configuración. Manifest y service worker para avisos genéricos, con destino a Mensajes al tocar el aviso.
 - API: suscripciones por cuenta, clave VAPID persistente en Postgres y envío de avisos al destinatario sin incluir nombre, texto ni datos del mensaje. El envío push se realiza después de guardar el mensaje.
 - Sintaxis y flujo con proveedor y base simulados verificados. Prueba física con navegador compatible pendiente.
+
+## 2026-12-03 — Diagnóstico de activación push
+- Web (6e40f18c5e9b5bbf39669aeb2d20a8b938270516). Respaldos verificados: backup/pre-diagnostico-push-20261203-web y backup/pre-diagnostico-push-20261203-main.
+- La web valida la clave de notificaciones y la entrega al navegador como bytes. Los fallos de registro y los permisos bloqueados muestran instrucciones en español. Se sirve el manifiesto como JSON.
+- Pruebas: sintaxis, clave y mensajes de error simulados. Recepción en el teléfono pendiente.
