@@ -1,3 +1,6 @@
+# 2026-12-04 — Registro de ejemplares
+- Corregida la etiqueta de fotografía que se extendía verticalmente y oscurecía el logotipo. Sin cambios en archivos de fotos ni backend.
+
 # 2026-12-04 — Color original de cinta
 
 - Restaurar fondo rojo oscuro y negro, sin separador final ni palabra CryApp.
