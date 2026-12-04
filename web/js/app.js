@@ -313,7 +313,8 @@ function renderDashboardCover(birds,failed=false){
  const initial=recent.find(b=>b.photoUrl)||recent[0],logo='assets/CryApp_Logo_transparente.png';
  const picture=(bird,eager=false)=>`<img src="${esc(bird?.photoUrl||logo)}" alt="${esc(bird?.photoUrl?birdIdentity(bird):'CryApp')}" loading="${eager?'eager':'lazy'}" decoding="async" onerror="this.onerror=null;this.src='assets/CryApp_Logo_transparente.png'">`;
  function show(bird){
-  image.innerHTML='<img src="assets/CryApp_Logo_transparente.png" alt="Emblema decorativo CryApp" decoding="async">';
+  image.innerHTML='<img src="/api/fotos/fijo.png" alt="Imagen decorativa CryApp" decoding="async">';
+  image.querySelector('img').addEventListener('error',function(){this.src='assets/CryApp_Logo_transparente.png'},{once:true});
   image.classList.remove('cry-dash-focussed','cry-dash-cutout','cry-dash-logo');
   image.classList.add('cry-dash-fixed');
   featured.innerHTML=bird?`<span class="cry-dash-kicker">Ejemplar destacado</span><h1>${esc(bird.name||birdIdentity(bird))}</h1><p>${[bird.plate?'#'+bird.plate:'',bird.plateColor,bird.sex,bird.farm].filter(Boolean).map(esc).join(' · ')}</p><button type="button" class="secondary cry-dash-open">Ver ficha</button>`:`<h1>${esc(session?.user?.farmName||'Mi criadero')}</h1><p>${failed?'No se pudieron cargar los ejemplares.':'Registra un ejemplar para destacarlo aquí.'}</p>`;
