@@ -76,6 +76,15 @@
  @keyframes cry-bell-ring{0%,100%{transform:rotate(0)} 18%,55%{transform:rotate(13deg)} 36%,74%{transform:rotate(-13deg)}}
 }
 </style>
+<style>
+.cry-bird-history{margin:1rem 0;padding:.8rem;border:1px solid #634830;border-radius:12px;background:#18171b}
+.cry-bird-history summary{cursor:pointer;color:#e2be70;font-weight:700;padding:.35rem}
+.cry-bird-history-list{list-style:none;margin:.5rem 0;padding:0}
+.cry-bird-history-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .75rem;padding:.6rem .5rem;border-bottom:1px solid #3a3029}
+.cry-bird-history-list small{color:#c1b8ab}
+.cry-bird-history-list p{grid-column:1/-1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cry-bird-history button{margin:.35rem}
+</style>
 </head><body><div id="cryVisualSplash" aria-hidden="true"><img src="assets/CryApp_Logo_transparente.png" alt=""><span>CRYAPP</span></div>
 <div id="toast"></div>
 
@@ -125,7 +134,7 @@
  document.getElementById('landingBack')?.addEventListener('click',()=>{auth?.classList.add('hidden');landing?.classList.remove('hidden')});
 })();
 </script>
-<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261203-chat-privado"></script><script>
+<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261203-historial-ejemplar"></script><script>
 document.addEventListener('click',function(event){
  const button=event.target.closest('[data-password-toggle]');if(!button)return;
  const input=button.closest('.cry-password-wrap')?.querySelector('input');if(!input)return;
