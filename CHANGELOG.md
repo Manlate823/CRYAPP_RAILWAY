@@ -155,3 +155,9 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (841247cbd0d2353df09bed7148a01de3e0022519): añade tarjetas privadas con avatar, categoría, fecha, texto y hasta tres fotos. La portada muestra victorias, derrotas y empates del criadero cuando el plan ya permite consultar esas cifras. La galería usa fotos de fichas.
 - API: guarda las notas en el almacén existente y limita lectura y eliminación al propietario.
 - Sintaxis y pruebas simuladas de imágenes y separación por cuenta verificadas. Revisión visual autenticada pendiente.
+
+## 2026-12-04 — Encuadre de fotos del Dashboard
+- Respaldos verificados: backup/pre-encuadre-fotos-20261204-main y backup/pre-encuadre-fotos-20261204-web.
+- Web (82870cc447bbfac124ca115e117f44fbad8f362d): el registro y edición permiten previsualizar y ajustar un encuadre cuadrado para la portada, sin modificar el área visible de la foto en la ficha. Se incorpora también el commit pendiente de Notas del criadero.
+- API: guarda la posición de encuadre por ejemplar. Las fotos nuevas y su encuadre se actualizan juntos; las anteriores sin encuadre conservan su presentación.
+- Sintaxis y validación de coordenadas comprobadas. Revisión visual autenticada pendiente.

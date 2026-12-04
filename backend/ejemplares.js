@@ -19,6 +19,7 @@ const TEXT_FIELDS = {
   tipo_cresta: 100,
   color_patas: 100,
   foto: 10_000,
+  foto_encuadre: 7,
   estado: 30,
   observaciones: 10_000,
   numero_cruce: 20
@@ -69,6 +70,9 @@ function validDate(value) {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
+function validPhotoFocus(value) {
+  return value === null || (typeof value === 'string' && /^(?:100|[0-9]{1,2}),(?:100|[0-9]{1,2})$/.test(value));
+}
 function validateFields(data, creating) {
   if (creating) {
     if (typeof data.codigo !== 'string' || !data.codigo.trim()) return 'El número de placa es obligatorio';
@@ -77,6 +81,7 @@ function validateFields(data, creating) {
   if (!Object.keys(data).length) return 'No hay campos para guardar';
   for (const [field, value] of Object.entries(data)) {
     if (!EDITABLE_FIELDS.has(field)) return `Campo no permitido: ${field}`;
+    if (field === 'foto_encuadre' && !validPhotoFocus(value)) return 'Encuadre de foto inválido';
     if (Object.hasOwn(TEXT_FIELDS, field)) {
       if (value !== null && (typeof value !== 'string' || value.length > TEXT_FIELDS[field])) {
         return `Campo invalido: ${field}`;
@@ -126,7 +131,7 @@ async function validateParents(pool, usuarioId, padreId, madreId, ownId) {
 let breedingSchemaReady;
 function ensureBreedingSchema(pool) {
   return breedingSchemaReady ||= (async () => {
-    await pool.query('ALTER TABLE ejemplares ADD COLUMN IF NOT EXISTS numero_cruce text');
+    await pool.query('ALTER TABLE ejemplares ADD COLUMN IF NOT EXISTS numero_cruce text, ADD COLUMN IF NOT EXISTS foto_encuadre text');
     await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_breeding_crosses (id uuid PRIMARY KEY, owner_id uuid NOT NULL, numero_cruce text NOT NULL, padre_id uuid NOT NULL, madre_id uuid NOT NULL, fecha_cruce date NOT NULL, huevos integer NOT NULL DEFAULT 0 CHECK (huevos >= 0), fertiles integer NOT NULL DEFAULT 0 CHECK (fertiles >= 0), nacidos integer NOT NULL DEFAULT 0 CHECK (nacidos >= 0), fecha_registro timestamptz NOT NULL DEFAULT now(), UNIQUE(owner_id, numero_cruce))`);
     await pool.query(`CREATE INDEX IF NOT EXISTS cryapp_breeding_crosses_owner_date ON cryapp_breeding_crosses(owner_id, fecha_cruce DESC)`);
   })().catch(error => { breedingSchemaReady = null; throw error; });
@@ -179,6 +184,8 @@ module.exports = function createEjemplares(pool) {
         if (!exists.rows.length) return reply(res,404,{error:'Ejemplar no encontrado'});
         const data = await readJSON(req, MAX_BODY_BYTES);
         const photo = data.photo;
+        const focus = data.photoFocus ?? null;
+        if (!validPhotoFocus(focus)) return reply(res,400,{error:'Encuadre de foto inválido'});
         if (!photo || typeof photo !== 'object') return reply(res,400,{error:'Fotografia requerida'});
         const ext = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[photo.mimeType];
         if (!ext || typeof photo.base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(photo.base64)) return reply(res,400,{error:'Formato de foto invalido'});
@@ -192,7 +199,8 @@ module.exports = function createEjemplares(pool) {
         const photoUrl='/api/fotos/'+filename;
         await photoStorage.savePhoto(filename,bytes,photo.mimeType);
         try {
-          await pool.query('UPDATE ejemplares SET foto=$1 WHERE id=$2 AND usuario_id=$3',[photoUrl,parts[2],usuarioId]);
+          const written=await pool.query('UPDATE ejemplares SET foto=$1, foto_encuadre=$2 WHERE id=$3 AND usuario_id=$4',[photoUrl,focus,parts[2],usuarioId]);
+          if(!written.rowCount){await photoStorage.deletePhoto(filename).catch(()=>{});return reply(res,404,{error:'Ejemplar no encontrado'});}
         } catch(err) {await photoStorage.deletePhoto(filename).catch(()=>{});throw err;}
         return reply(res,200,{status:'ok',photoSaved:true,photoUrl});
       }
@@ -215,7 +223,7 @@ module.exports = function createEjemplares(pool) {
         const cross = await resolveCrossNumber(pool, usuarioId, data.padre_id || null, data.madre_id || null, data.numero_cruce || null);
         if (cross.error) return reply(res, 400, { error: cross.error });
         data.numero_cruce = cross.value;
-        const fields = ['codigo', 'nombre', 'sexo', 'raza', 'color', 'color_placa', 'criadero', 'tipo_cresta', 'color_patas', 'fecha_nacimiento', 'foto', 'padre_id', 'madre_id', 'numero_cruce', 'estado', 'observaciones'];
+        const fields = ['codigo', 'nombre', 'sexo', 'raza', 'color', 'color_placa', 'criadero', 'tipo_cresta', 'color_patas', 'fecha_nacimiento', 'foto', 'foto_encuadre', 'padre_id', 'madre_id', 'numero_cruce', 'estado', 'observaciones'];
         const values = fields.map(field => {
           const value = data[field];
           if (field === 'estado') return value || 'activo';
