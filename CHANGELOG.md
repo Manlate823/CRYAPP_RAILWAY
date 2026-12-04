@@ -1,3 +1,7 @@
+# 2026-12-04 — Galería y métricas premium
+
+- Encabezado horizontal, botón Ver todas, miniaturas doradas y métricas adaptables sin desbordamiento.
+
 # 2026-12-04 — Ajuste de encuadre del retrato
 
 - Retrato alineado al borde inferior e izquierdo de su columna, sin invadir la columna de contenido; menor saliente superior.
