@@ -1,3 +1,7 @@
+# 2026-12-04 — Fotos completas en galería
+
+- Ajuste contain para mostrar fotografías completas sin recortar ni deformar; fondo oscuro en espacios libres.
+
 # 2026-12-04 — Bienvenida y galería dinámica
 
 - Tarjeta de bienvenida con datos de sesión y criadero, accesos rápidos y galería de fotos que rota cada cinco segundos si hay más de tres. Pausa al interactuar; retrato fijo intacto.
