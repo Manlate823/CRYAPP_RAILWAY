@@ -17,6 +17,7 @@ module.exports=function(pool){
   await pool.query(`CREATE INDEX IF NOT EXISTS cryapp_messages_recipient_date ON cryapp_module_records ((payload->>'recipientId'),created_at DESC) WHERE module='messages'`);
   await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_presence (user_id uuid PRIMARY KEY, last_seen timestamptz NOT NULL DEFAULT now())`);
   await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_breeding_crosses (id uuid PRIMARY KEY, owner_id uuid NOT NULL, numero_cruce text NOT NULL, padre_id uuid NOT NULL, madre_id uuid NOT NULL, fecha_cruce date NOT NULL, huevos integer NOT NULL DEFAULT 0 CHECK (huevos >= 0), fertiles integer NOT NULL DEFAULT 0 CHECK (fertiles >= 0), nacidos integer NOT NULL DEFAULT 0 CHECK (nacidos >= 0), fecha_registro timestamptz NOT NULL DEFAULT now(), UNIQUE(owner_id, numero_cruce))`);
+  await pool.query('ALTER TABLE cryapp_breeding_crosses ADD COLUMN IF NOT EXISTS fecha_incubacion date');
   await pool.query(`CREATE INDEX IF NOT EXISTS cryapp_breeding_crosses_owner_date ON cryapp_breeding_crosses(owner_id, fecha_cruce DESC)`);
   await pool.query(`ALTER TABLE ejemplares ADD COLUMN IF NOT EXISTS numero_cruce text`);
  })().catch(e=>{initialized=null;throw e});
@@ -66,8 +67,20 @@ module.exports=function(pool){
    }finally{client.release()}
   }
   if(mod==='crosses'&&req.method==='GET'){
-   const r=await pool.query(`SELECT c.id,c.numero_cruce,c.padre_id,c.madre_id,c.fecha_cruce,c.huevos,c.fertiles,c.nacidos,c.fecha_registro,p.nombre AS padre_nombre,p.codigo AS padre_codigo,m.nombre AS madre_nombre,m.codigo AS madre_codigo FROM cryapp_breeding_crosses c JOIN ejemplares p ON p.id=c.padre_id AND p.usuario_id=c.owner_id JOIN ejemplares m ON m.id=c.madre_id AND m.usuario_id=c.owner_id WHERE c.owner_id=$1 ORDER BY c.fecha_cruce DESC,c.fecha_registro DESC`,[uid]);
-   return send(res,200,{ok:true,items:r.rows.map(x=>({crossId:x.id,crossNumber:x.numero_cruce,fatherId:x.padre_id,motherId:x.madre_id,fatherName:x.padre_nombre||x.padre_codigo||'Gallo',motherName:x.madre_nombre||x.madre_codigo||'Gallina',crossDate:x.fecha_cruce,eggs:x.huevos,fertile:x.fertiles,born:x.nacidos,createdAt:x.fecha_registro}))});
+   const r=await pool.query(`SELECT c.id,c.numero_cruce,c.padre_id,c.madre_id,c.fecha_cruce,c.fecha_incubacion,c.huevos,c.fertiles,c.nacidos,c.fecha_registro,p.nombre AS padre_nombre,p.codigo AS padre_codigo,m.nombre AS madre_nombre,m.codigo AS madre_codigo FROM cryapp_breeding_crosses c JOIN ejemplares p ON p.id=c.padre_id AND p.usuario_id=c.owner_id JOIN ejemplares m ON m.id=c.madre_id AND m.usuario_id=c.owner_id WHERE c.owner_id=$1 ORDER BY c.fecha_cruce DESC,c.fecha_registro DESC`,[uid]);
+   return send(res,200,{ok:true,items:r.rows.map(x=>({crossId:x.id,crossNumber:x.numero_cruce,fatherId:x.padre_id,motherId:x.madre_id,fatherName:x.padre_nombre||x.padre_codigo||'Gallo',motherName:x.madre_nombre||x.madre_codigo||'Gallina',crossDate:x.fecha_cruce,incubationDate:x.fecha_incubacion,eggs:x.huevos,fertile:x.fertiles,born:x.nacidos,createdAt:x.fecha_registro}))});
+  }
+  if(mod==='crosses'&&req.method==='PATCH'){
+   if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id||''))return send(res,400,{error:'Cruce inválido'});
+   const {incubationDate}=await body(req);
+   if(incubationDate!==null&&(typeof incubationDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(incubationDate)||!Number.isFinite(Date.parse(incubationDate+'T00:00:00Z'))||new Date(incubationDate+'T00:00:00Z').toISOString().slice(0,10)!==incubationDate||incubationDate.startsWith('0000-'))){
+    return send(res,400,{error:'Fecha de incubación inválida'});
+   }
+   const saved=await pool.query(`UPDATE cryapp_breeding_crosses SET fecha_incubacion=$1::date
+    WHERE id=$2 AND owner_id=$3 AND ($1::date IS NULL OR $1::date>=fecha_cruce)
+    RETURNING fecha_incubacion`,[incubationDate,id,uid]);
+   if(!saved.rowCount)return send(res,404,{error:'Cruce no disponible o fecha anterior al cruce'});
+   return send(res,200,{ok:true,incubationDate:saved.rows[0].fecha_incubacion});
   }
   if(mod==='crosses'&&req.method==='POST'){
    const b=await body(req),item=b.item||{};const fatherId=String(item.fatherId||''),motherId=String(item.motherId||''),crossDate=String(item.crossDate||'');

@@ -89,3 +89,9 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (6e40f18c5e9b5bbf39669aeb2d20a8b938270516). Respaldos verificados: backup/pre-diagnostico-push-20261203-web y backup/pre-diagnostico-push-20261203-main.
 - La web valida la clave de notificaciones y la entrega al navegador como bytes. Los fallos de registro y los permisos bloqueados muestran instrucciones en español. Se sirve el manifiesto como JSON.
 - Pruebas: sintaxis, clave y mensajes de error simulados. Recepción en el teléfono pendiente.
+
+## 2026-12-03 — Búsqueda y calendario de cruces
+- Respaldos verificados: backup/pre-busqueda-calendario-20261203-main y backup/pre-busqueda-calendario-20261203-web.
+- Web (96ec3b8d72b3d074bf6278460b0216d8f2972ff3): la búsqueda combina número de placa y color. El calendario y la campana muestran fechas de incubación y revisiones a partir del inicio registrado.
+- API: fecha de incubación opcional y editable por la cuenta propietaria. Los cruces existentes conservan sus datos y pueden programarse desde el calendario.
+- Pruebas simuladas: búsquedas con ceros iniciales y tildes, fechas cruzando el año, rechazo de fecha inválida y persistencia/limpieza de la fecha.
