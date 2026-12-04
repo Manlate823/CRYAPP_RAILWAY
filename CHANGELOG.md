@@ -95,3 +95,9 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Web (96ec3b8d72b3d074bf6278460b0216d8f2972ff3): la búsqueda combina número de placa y color. El calendario y la campana muestran fechas de incubación y revisiones a partir del inicio registrado.
 - API: fecha de incubación opcional y editable por la cuenta propietaria. Los cruces existentes conservan sus datos y pueden programarse desde el calendario.
 - Pruebas simuladas: búsquedas con ceros iniciales y tildes, fechas cruzando el año, rechazo de fecha inválida y persistencia/limpieza de la fecha.
+
+## 2026-12-03 — Fotos y notas de voz en Mensajes
+- Respaldos verificados: backup/pre-adjuntos-chat-20261203-api y backup/pre-adjuntos-chat-20261203-web.
+- Web (04f7ede9e070645922d9ad8ac820be820b623b11): selección de foto, grabación de voz de hasta un minuto, vista previa y opción de quitar antes de enviar.
+- API: el mensaje y el adjunto se guardan juntos. Los archivos tienen un límite de 750 KB, quedan en Postgres y se entregan sin caché exclusivamente a los participantes autenticados.
+- Validación simulada: formatos válidos e inválidos, adjunto sin texto, lectura de ambos participantes y rechazo de una tercera cuenta. Micrófono y entrega entre cuentas reales pendientes.

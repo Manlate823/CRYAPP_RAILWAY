@@ -4,11 +4,36 @@ const createPush=require('./push');
 const {randomUUID}=require('crypto');
 const UUID=/^[0-9a-f-]{36}$/i;
 const activeUser="u.activo IS TRUE AND lower(trim(coalesce(u.nombre,''))) <> 'cuenta eliminada' AND lower(coalesce(u.correo,'')) NOT LIKE 'deleted+%' AND lower(coalesce(u.correo,'')) NOT LIKE '%@deleted.invalid'";
+const CHAT_ID=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const CHAT_MEDIA_MAX=750000;
+function chatMedia(attachment){
+ if(!attachment||typeof attachment.base64!=='string'||attachment.base64.length>1000000||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(attachment.base64))return null;
+ const mime=attachment.mimeType;
+ const bytes=Buffer.from(attachment.base64,'base64');
+ if(!bytes.length||bytes.length>CHAT_MEDIA_MAX)return null;
+ const starts=value=>bytes.subarray(0,value.length).equals(value);
+ const ascii=(a,b)=>bytes.toString('ascii',a,b);
+ switch(mime){
+  case 'image/jpeg':if(!starts(Buffer.from([0xff,0xd8,0xff])))return null;break;
+  case 'image/png':if(!starts(Buffer.from([137,80,78,71,13,10,26,10])))return null;break;
+  case 'image/webp':if(ascii(0,4)!=='RIFF'||ascii(8,12)!=='WEBP')return null;break;
+  case 'audio/webm':if(!starts(Buffer.from([0x1a,0x45,0xdf,0xa3])))return null;break;
+  case 'audio/ogg':if(ascii(0,4)!=='OggS')return null;break;
+  case 'audio/mp4':if(ascii(4,8)!=='ftyp')return null;break;
+  default:return null;
+ }
+ return {mime,bytes};
+}
 module.exports=function(pool){
  const push=createPush(pool);
  let initialized;
  const init=()=>initialized ||= (async()=>{
   await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_module_records (id uuid PRIMARY KEY, owner_id uuid NOT NULL, module text NOT NULL, payload jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now())`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_chat_media (
+   message_id uuid PRIMARY KEY REFERENCES cryapp_module_records(id) ON DELETE CASCADE,
+   mime text NOT NULL, data bytea NOT NULL CHECK(octet_length(data)<=750000)
+  )`);
   await pool.query(`CREATE INDEX IF NOT EXISTS cryapp_module_records_lookup ON cryapp_module_records(module,created_at DESC)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS cryapp_message_reads (
    reader_id uuid NOT NULL, peer_id uuid NOT NULL, last_at timestamptz NOT NULL, last_id uuid NOT NULL,
@@ -22,7 +47,7 @@ module.exports=function(pool){
   await pool.query(`ALTER TABLE ejemplares ADD COLUMN IF NOT EXISTS numero_cruce text`);
  })().catch(e=>{initialized=null;throw e});
  const send=(r,c,o)=>{r.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Vary':'Authorization'});r.end(JSON.stringify(o))};
- const body=async req=>{let a=[],n=0;for await(const b of req){n+=b.length;if(n>200000)throw Error('Solicitud demasiado grande');a.push(b)}return JSON.parse(Buffer.concat(a).toString()||'{}')};
+ const body=async (req,limit=200000)=>{let a=[],n=0;for await(const b of req){n+=b.length;if(n>limit)throw Object.assign(Error('Solicitud demasiado grande'),{status:413});a.push(b)}return JSON.parse(Buffer.concat(a).toString()||'{}')};
  return async(req,res)=>{try{
   const m=/^Bearer\s+(.+)$/i.exec(req.headers.authorization||'');if(!m||!process.env.JWT_SECRET)return send(res,401,{error:'Sesión requerida'});
   let user;try{user=jwt.verify(m[1],process.env.JWT_SECRET,{algorithms:['HS256']})}catch{return send(res,401,{error:'Sesión inválida'})}
@@ -147,19 +172,31 @@ module.exports=function(pool){
    const result=await pool.query(`SELECT 1 FROM usuarios u WHERE u.id=$1 AND ${activeUser}`,[peer]);
    return result.rowCount>0;
   };
+  if(mod==='message_media'&&req.method==='GET'&&CHAT_ID.test(id||'')){
+   const result=await pool.query(`SELECT a.mime,a.data FROM cryapp_chat_media a
+    JOIN cryapp_module_records m ON m.id=a.message_id
+    WHERE m.id=$1 AND m.module='messages'
+      AND (m.owner_id=$2::uuid OR m.payload->>'recipientId'=$2::uuid::text)`,[id,uid]);
+   const media=result.rows[0];
+   if(!media)return send(res,404,{error:'Adjunto no disponible'});
+   res.writeHead(200,{'Content-Type':media.mime,'Content-Length':media.data.length,'Cache-Control':'private, no-store',
+    'Vary':'Authorization','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment'});
+   return res.end(media.data);
+  }
   if(mod==='thread'&&req.method==='GET'&&UUID.test(id||'')){
    if(!await canChatWith(id))return send(res,404,{error:'Esta cuenta ya no está disponible para chatear'});
    const peerId=id.toLowerCase();
    if(peerId===uid)return send(res,400,{error:'Selecciona otra cuenta para chatear'});
    const result=await pool.query(`
-    SELECT id,owner_id,payload->>'recipientId' AS recipient_id,payload->>'text' AS text,created_at
+    SELECT id,owner_id,payload->>'recipientId' AS recipient_id,payload->>'text' AS text,created_at,
+      (SELECT a.mime FROM cryapp_chat_media a WHERE a.message_id=cryapp_module_records.id) AS attachment_mime
     FROM cryapp_module_records
     WHERE module='messages' AND (
      (owner_id=$1::uuid AND payload->>'recipientId'=$2::uuid::text) OR
      (owner_id=$2::uuid AND payload->>'recipientId'=$1::uuid::text)
     ) ORDER BY created_at DESC,id DESC LIMIT 500`,[uid,peerId]);
    const items=result.rows.reverse().filter(row=>(row.owner_id===uid&&row.recipient_id===peerId)||(row.owner_id===peerId&&row.recipient_id===uid))
-    .map(row=>({messageId:row.id,senderId:row.owner_id,recipientId:row.recipient_id,text:row.text,createdAt:row.created_at,status:'SENT'}));
+    .map(row=>({messageId:row.id,senderId:row.owner_id,recipientId:row.recipient_id,text:row.text,attachmentType:row.attachment_mime?.startsWith('image/')?'image':row.attachment_mime?'audio':null,createdAt:row.created_at,status:'SENT'}));
    return send(res,200,{ok:true,viewerId:uid,peerId,items});
   }
   if(mod==='read'&&req.method==='POST'){
@@ -183,7 +220,33 @@ module.exports=function(pool){
    }
    const r=await pool.query('SELECT id,owner_id,payload,created_at FROM cryapp_module_records WHERE module=$1 AND ($1=$2 OR owner_id=$3) ORDER BY created_at DESC LIMIT 500',[mod,'market',uid]);return send(res,200,{ok:true,items:r.rows.map(x=>({...x.payload,[mod==='events'?'eventId':mod==='market'?'listingId':'messageId']:x.id,userId:x.owner_id,createdAt:x.created_at}))})
   }
-  if(req.method==='POST'&&!id){const b=await body(req);const item=mod==='messages'?{recipientId:b.recipientId,text:b.text}:b.item;if(!item||typeof item!=='object'||Array.isArray(item))return send(res,400,{error:'Datos inválidos'});if(mod==='messages'&&(!UUID.test(item.recipientId||'')||!String(item.text||'').trim()))return send(res,400,{error:'Destinatario y texto requeridos'});if(mod==='messages'&&!await canChatWith(item.recipientId))return send(res,404,{error:'Esta cuenta ya no está disponible para chatear'});const savedItem=mod==='market'?{...item,status:['ACTIVE','RESERVED','SOLD'].includes(String(item.status||'').toUpperCase())?String(item.status).toUpperCase():'ACTIVE'}:item;const r=await pool.query('INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,$3,$4) RETURNING id',[randomUUID(),uid,mod,JSON.stringify(savedItem)]);if(mod==='messages'&&item.recipientId!==uid)push.notify(item.recipientId).catch(()=>{});return send(res,201,{ok:true,id:r.rows[0].id})}
+  if(mod==='messages'&&req.method==='POST'&&!id){
+   const input=await body(req,1010000);
+   const recipientId=String(input.recipientId||'').toLowerCase();
+   const message=typeof input.text==='string'?input.text.trim():'';
+   if(!CHAT_ID.test(recipientId)||message.length>4000)return send(res,400,{error:'Destinatario o texto inválido'});
+   const attachment=input.attachment?chatMedia(input.attachment):null;
+   if(input.attachment&&!attachment)return send(res,400,{error:'Adjunto inválido o superior a 750 KB'});
+   if(!message&&!attachment)return send(res,400,{error:'Escribe un mensaje o añade un adjunto'});
+   if(!await canChatWith(recipientId))return send(res,404,{error:'Esta cuenta ya no está disponible para chatear'});
+   const messageId=randomUUID(),payload=JSON.stringify({recipientId,text:message});
+   if(attachment){
+    await pool.query(`WITH message AS (
+     INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,'messages',$3) RETURNING id
+    ) INSERT INTO cryapp_chat_media(message_id,mime,data) SELECT id,$4,$5 FROM message`,[messageId,uid,payload,attachment.mime,attachment.bytes]);
+   }else{
+    await pool.query("INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,'messages',$3)",[messageId,uid,payload]);
+   }
+   if(recipientId!==uid)push.notify(recipientId).catch(()=>{});
+   return send(res,201,{ok:true,id:messageId});
+  }
+  if(req.method==='POST'&&!id){
+   const {item}=await body(req);
+   if(!item||typeof item!=='object'||Array.isArray(item))return send(res,400,{error:'Datos inválidos'});
+   const savedItem=mod==='market'?{...item,status:['ACTIVE','RESERVED','SOLD'].includes(String(item.status||'').toUpperCase())?String(item.status).toUpperCase():'ACTIVE'}:item;
+   const r=await pool.query('INSERT INTO cryapp_module_records(id,owner_id,module,payload) VALUES($1,$2,$3,$4) RETURNING id',[randomUUID(),uid,mod,JSON.stringify(savedItem)]);
+   return send(res,201,{ok:true,id:r.rows[0].id});
+  }
   if(id&&!UUID.test(id))return send(res,400,{error:'Identificador inválido'});
   if(req.method==='DELETE'&&id){const r=await pool.query('DELETE FROM cryapp_module_records WHERE id=$1 AND owner_id=$2 AND module=$3',[id,uid,mod]);return send(res,r.rowCount?200:404,r.rowCount?{ok:true}:{error:'Registro no encontrado'})}
   if(req.method==='PATCH'&&id&&mod==='market'){
@@ -208,5 +271,5 @@ module.exports=function(pool){
    return send(res,r.rowCount?200:404,r.rowCount?{ok:true,id:r.rows[0].id}:{error:'Publicación no encontrada'});
   }
   return send(res,405,{error:'Método no permitido'});
- }catch(e){console.error('Modules:',e.message);return send(res,500,{error:'No se pudo completar la operación. Revisa los permisos y las tablas de PostgreSQL.'})}};
+ }catch(e){if(e.status===413)return send(res,413,{error:e.message});if(e instanceof SyntaxError)return send(res,400,{error:'Datos inválidos'});console.error('Modules:',e.message);return send(res,500,{error:'No se pudo completar la operación. Revisa los permisos y las tablas de PostgreSQL.'})}};
 };
