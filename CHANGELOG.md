@@ -112,3 +112,8 @@ Registro permanente. Antes de modificar CryApp, consultar este archivo en main y
 - Respaldos verificados: backup/pre-tarjetas-ejemplares-20261204-main y backup/pre-tarjetas-ejemplares-20261204-web.
 - Web (93333461293724f6f460ef72be0c0f6c105161be): cuadrícula de altura uniforme, miniaturas 4:3 con recorte centrado, apertura de foto completa, marcador Sin foto y jerarquía visual por placa. Se conservan acciones de la ficha, edición, eliminación, QR y galería.
 - Sintaxis y plantillas de imágenes horizontales, verticales y ausentes comprobadas. Revisión visual autenticada pendiente.
+
+## 2026-12-04 — Fotos completas en las tarjetas de Ejemplares
+- Respaldos verificados: backup/pre-fotos-completas-20261204-main y backup/pre-fotos-completas-20261204-web.
+- Web (c3c48c950322b3bec41354039cf44882cfa52263): mantiene el marco uniforme 4:3, muestra la foto sin recorte y recupera el logo de CryApp en ejemplares sin foto o con una imagen que no carga.
+- Sintaxis y reglas de encuadre comprobadas. Prueba visual con sesión pendiente.
