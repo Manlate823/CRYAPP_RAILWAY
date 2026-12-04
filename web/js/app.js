@@ -296,7 +296,7 @@ function renderDashboardCover(birds,failed=false){
 }
 function dashboardNotesPanel(){
  return `<section class="panel cry-dash-notes" id="dashboardNotes">
-  <div class="toolbar"><div><h3>Bitácora del criadero</h3><p class="muted">Privadas para tu cuenta</p></div><button type="button" data-note-new>＋ Nueva nota</button></div>
+  <div class="toolbar"><div><h3>Bitácora del criadero</h3><p class="muted">Privadas para tu cuenta</p></div><div class="cry-note-controls"><select data-note-filter aria-label="Filtrar categoría"><option value="">Todas las categorías</option><option>General</option><option>Reproducción</option><option>Salud</option><option>Observación</option></select><button type="button" data-note-new>＋ Nueva nota</button></div></div>
   <form data-note-form hidden>
    <div class="field"><label>Categoría<select name="category"><option>General</option><option>Reproducción</option><option>Salud</option><option>Observación</option></select></label></div>
    <div class="field"><label>Nota<textarea name="text" rows="3" maxlength="1500" required></textarea></label></div>
@@ -320,6 +320,9 @@ function wireDashboardNotes(){
  const card=note=>`<article class="cry-note-card"><header>${avatarMarkup(session?.user||{})}<div><span class="cry-note-category">${esc(note.category)}</span><strong>${esc(session?.user?.name||'Mi cuenta')}</strong><small>${esc(formatDateDO(note.createdAt)||'')}</small></div></header>
   <p>${esc(note.text)}</p><div class="cry-note-thumbs">${(note.photos||[]).map(photoUrl).filter(Boolean).map(url=>`<button type="button" class="secondary" data-note-photo aria-label="Abrir foto de la nota"><img loading="lazy" alt="" src="${url}"></button>`).join('')}</div>
   <button type="button" class="secondary cry-note-delete" data-note-delete="${esc(note.id)}">Eliminar nota</button></article>`;
+ const filter=panel.querySelector("[data-note-filter]");
+ const renderNotes=()=>{const visible=notes.filter(n=>!filter.value||n.category===filter.value);grid.innerHTML=visible.length?visible.map(card).join(""):"<p class=\"muted\">No hay notas en esta categoría entre las notas cargadas.</p>"};
+ filter.onchange=renderNotes;
  const load=async(reset=true)=>{
   if(busy&&!reset)return;
   const version=++loadVersion;
@@ -329,7 +332,7 @@ function wireDashboardNotes(){
    if(!live()||version!==loadVersion)return;
    if(!Array.isArray(result.items))throw Error('No se pudieron leer las notas.');
    notes=reset?result.items:[...notes,...result.items];
-   grid.innerHTML=notes.length?notes.map(card).join(''):'<p class="muted">Aún no tienes notas guardadas.</p>';
+   renderNotes();
    more.hidden=!result.more;
   }catch(error){if(live()&&version===loadVersion)grid.textContent=error.message}
   finally{if(version===loadVersion){busy=false;more.disabled=false}}
