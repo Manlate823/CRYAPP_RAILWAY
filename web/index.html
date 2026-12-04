@@ -90,7 +90,7 @@
 .cry-chat-workspace .msg-bubble audio{width:min(55vw,270px);max-width:100%}
 @media(max-width:440px){.cry-chat-workspace #msgVoiceBtn,.cry-chat-workspace #msgAttachBtn,.cry-chat-workspace #msgEmojiToggle{min-width:34px;padding:3px}.cry-chat-workspace .msg-send-btn{font-size:.78rem}}
 </style>
-</head><body><div id="cryVisualSplash" aria-hidden="true"><img src="assets/CryApp_Logo_transparente.png" alt=""><span>CRYAPP</span></div>
+<style>#marketFollowing[aria-pressed="true"]{border-color:#d6a53a;color:#f3cc7a}.market-state.removed{background:#4c3b42;color:#fff}.market-heart:disabled{opacity:.7}</style></head><body><div id="cryVisualSplash" aria-hidden="true"><img src="assets/CryApp_Logo_transparente.png" alt=""><span>CRYAPP</span></div>
 <div id="toast"></div>
 
 <div id="cryLanding" class="cry-landing">
@@ -139,7 +139,7 @@
  document.getElementById('landingBack')?.addEventListener('click',()=>{auth?.classList.add('hidden');landing?.classList.remove('hidden')});
 })();
 </script>
-<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261203-fotos-voz"></script><script>
+<script>window.addEventListener('error',function(e){console.error('CryApp render error:',e.message);const a=document.getElementById('auth'),p=document.getElementById('app');if(a&&p&&a.classList.contains('hidden')&&p.classList.contains('hidden'))a.classList.remove('hidden')});</script><script src="js/config.js?v=2.8.0-truenas"></script><script src="js/jszip.min.js?v=3.10.1"></script><script src="js/app.js?v=20261204-seguimiento"></script><script>
 document.addEventListener('click',function(event){
  const button=event.target.closest('[data-password-toggle]');if(!button)return;
  const input=button.closest('.cry-password-wrap')?.querySelector('input');if(!input)return;
