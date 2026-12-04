@@ -1,3 +1,6 @@
+# 2026-12-04 — Dashboard v4
+- CryAI devuelve rectángulo de cabeza y cuello; frontend Premium lo solicita antes de segmentar, conserva proporciones y usa recorte heurístico si falla. Pendiente prueba real y persistencia.
+
 # 2026-12-04 — Dashboard v3
 - Región de recorte reducida a 42% y centrada más arriba respecto al foco; sigue siendo heurística, no detección anatómica. Galería arriba, indicadores compactos y gráficas ampliadas. Pendiente prueba visual.
 
