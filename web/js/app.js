@@ -212,7 +212,7 @@ async function file64(file){
 }
 function showServerSetup(){auth.classList.add('hidden');app.classList.add('hidden');let box=document.querySelector('#serverSetup');if(!box){box=document.createElement('section');box.id='serverSetup';box.className='auth';box.innerHTML=`<div class="auth-card server-card"><img src="assets/CryApp_Logo_transparente.png" class="logo"><h1>Conectar CryApp</h1><p>Conecta el servidor central para sincronizar toda la plataforma.</p><form id="serverForm"><input id="serverUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" required><button>Conectar servidor</button></form><small id="serverStatus"></small></div>`;document.body.appendChild(box)}serverForm.onsubmit=async e=>{e.preventDefault();let u=serverUrl.value.trim();serverStatus.textContent='Comprobando…';try{let j=await(await fetch(u)).json();if(!j.ok||j.product!=='CryApp API')throw 0;localStorage.setItem('cryapp_api_url',u);C.API_URL=u;location.reload()}catch{serverStatus.textContent='URL no válida o implementación no disponible.'}}}
 async function boot(){if(session){try{await enter()}catch(e){console.error('CryApp startup',e);document.getElementById('app')?.classList.add('hidden');document.getElementById('auth')?.classList.remove('hidden');document.getElementById('authStatus').textContent='No se pudo abrir la sesión. Intenta iniciar sesión nuevamente.'}}serverHealth().then(paintServerHealth).catch(()=>paintServerHealth({version:'sin conexión'}))}
-async function enter(){applyCryDensity();auth.classList.add('hidden');app.classList.remove('hidden');renderNav();profileQuick.onclick=()=>route('profile');const bell=document.getElementById('messageBell');if(bell)bell.onclick=async()=>{await refreshMessageBell();toggleNotificationCenter()};if(window.serverBadge)serverBadge.onclick=()=>route('settings');document.getElementById('globalSearchBtn')?.addEventListener('click',openGlobalSearch);document.getElementById('densityBtn')?.addEventListener('click',toggleCryDensity);try{await cryRefreshPlan()}catch(e){console.warn('Estado de suscripción no disponible',e.message)}startMessageBell();try{let x=await api('auth.me');session.user=x.user;localStorage.setItem('cryapp_truenas_session',JSON.stringify(session));paintUser()}catch(e){}if(!openBirdFromQr())route('dashboard')}
+async function enter(){applyCryDensity();auth.classList.add('hidden');app.classList.remove('hidden');renderNav();if(localStorage.getItem(pushDeviceKey)&&localStorage.getItem(pushDeviceKey)!==session?.user?.userId)disconnectPushDevice(false).catch(()=>{});profileQuick.onclick=()=>route('profile');const bell=document.getElementById('messageBell');if(bell)bell.onclick=async()=>{await refreshMessageBell();toggleNotificationCenter()};if(window.serverBadge)serverBadge.onclick=()=>route('settings');document.getElementById('globalSearchBtn')?.addEventListener('click',openGlobalSearch);document.getElementById('densityBtn')?.addEventListener('click',toggleCryDensity);try{await cryRefreshPlan()}catch(e){console.warn('Estado de suscripción no disponible',e.message)}startMessageBell();try{let x=await api('auth.me');session.user=x.user;localStorage.setItem('cryapp_truenas_session',JSON.stringify(session));paintUser()}catch(e){}if(!openPushMessages()&&!openBirdFromQr())route('dashboard')}
 function paintUser(){let u=session?.user||{};const emailEl=document.getElementById('userEmail'),nameEl=document.getElementById('userName'),roleEl=document.getElementById('userRole'),avatarEl=document.getElementById('userAvatar');if(emailEl)emailEl.textContent=u.email||'';if(nameEl)nameEl.textContent=u.name||'Mi cuenta';if(roleEl)roleEl.textContent=u.role||'';if(avatarEl)avatarEl.src=u.photoUrl||'assets/CryApp_Logo_transparente.png'}
 function renderNav(){if(!navEl)return;const groups=[['CRIADERO',['dashboard','birds','events','stats','breeding']],['GENEALOGÍA',['genealogy','familytree','inbreeding']],['COMUNIDAD',['messages','market']],['HERRAMIENTAS',['ai','reports','subscriptions','prohub']],['SISTEMA',['settings']]];navEl.innerHTML=groups.map(g=>`<div class="nav-group"><small>${g[0]}</small>${g[1].map(id=>{let m=modules.find(x=>x[0]===id);return m?`<button class="navbtn" data-route="${m[0]}"><span class="nav-icon-wrap"><img class="nav-icon" src="${m[1]}" alt=""></span><span>${m[2]}${cryLocked(id)?' 🔒':''}</span></button>`:''}).join('')}</div>`).join('');navEl.onclick=e=>{let b=e.target.closest('[data-route]');if(b)route(b.dataset.route)}}
 function setHead(t,s){if(titleEl)titleEl.textContent=t;if(subtitleEl)subtitleEl.textContent=s;document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.route===current))}
@@ -853,8 +853,83 @@ async function profile(){
 }
 
 async function downloadCryAppBackup(button){button.disabled=true;button.textContent='Preparando copia…';try{const server=await api('auth.backup');const pro={};for(const key of ['timeline','litters','repro','health','pens','inventory','trash'])pro[key]=proGet(key);pro.gallery=cry260Records(cry260.galleryKey);pro.calendar=cry260Records(cry260.calendarKey);try{pro.crosses=(await api('crosses.list')).items||[]}catch{pro.crosses=[]}const data={...server,datosLocales:pro};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='CryApp_Backup_'+new Date().toISOString().slice(0,10)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Copia de seguridad descargada')}catch(e){toast(e.message||'No se pudo crear la copia')}finally{button.disabled=false;button.textContent='Descargar copia de seguridad'}}
+const pushDeviceKey='cryapp_push_device_owner';
+function supportsMessagePush(){
+ return Boolean(window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);
+}
+async function disconnectPushDevice(removeOnServer=true){
+ if(!supportsMessagePush()||!localStorage.getItem(pushDeviceKey))return;
+ const registration=await navigator.serviceWorker.getRegistration('/');
+ const subscription=await registration?.pushManager.getSubscription();
+ if(subscription){
+  const removal=removeOnServer&&session?.token?tnRequest('/api/modules/push','DELETE',{endpoint:subscription.endpoint},{timeoutMs:2500}):null;
+  const results=await Promise.allSettled([subscription.unsubscribe(),removal]);
+  if(results.every(result=>result.status==='rejected'))throw Error('No se pudo desactivar el dispositivo.');
+ }
+ localStorage.removeItem(pushDeviceKey);
+}
+async function setupPushSettings(){
+ const panel=document.getElementById('pushSettings');
+ if(!panel)return;
+ const status=panel.querySelector('[data-push-status]');
+ const toggle=panel.querySelector('[data-push-toggle]');
+ const test=panel.querySelector('[data-push-test]');
+ if(!supportsMessagePush()){status.textContent='Este navegador no admite avisos aquí. En iPhone, abre CryApp desde su icono en la pantalla de inicio.';return}
+ if(cryLocked('messages')){status.textContent='Disponible para cuentas con acceso a Mensajes.';return}
+ const uid=session?.user?.userId,token=session?.token;
+ let registration,publicKey,subscription;
+ const render=()=>{
+  const active=Boolean(subscription&&localStorage.getItem(pushDeviceKey)===uid);
+  status.textContent=active?'Avisos activos en este dispositivo.':'Recibe un aviso discreto cuando llegue un mensaje.';
+  toggle.textContent=active?'Desactivar en este dispositivo':'Activar en este dispositivo';
+  toggle.hidden=false;
+  toggle.style.display='';
+  test.hidden=!active;
+  test.style.display=active?'':'none';
+ };
+ try{
+  const [worker,settings]=await Promise.all([navigator.serviceWorker.register('/push-sw.js',{scope:'/'}),tnRequest('/api/modules/push')]);
+  registration=worker.active?worker:await navigator.serviceWorker.ready;
+  publicKey=settings.publicKey;
+  subscription=await registration.pushManager.getSubscription();
+  render();
+ }catch(error){status.textContent=error.message||'No se pudieron preparar las notificaciones.';return}
+ toggle.onclick=async()=>{
+  toggle.disabled=true;
+  try{
+   if(subscription&&localStorage.getItem(pushDeviceKey)===uid){
+    await disconnectPushDevice();
+    subscription=null;
+   }else{
+    if(await Notification.requestPermission()!=='granted')throw Error('Permite las notificaciones en los ajustes del navegador.');
+    if(session?.token!==token)return;
+    subscription=await registration.pushManager.getSubscription()||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
+    try{
+     await tnRequest('/api/modules/push','PUT',{endpoint:subscription.endpoint});
+     if(session?.token!==token)throw Error('La sesión cambió.');
+     localStorage.setItem(pushDeviceKey,uid);
+    }catch(error){await subscription.unsubscribe().catch(()=>{});subscription=null;throw error}
+   }
+   render();
+  }catch(error){render();status.textContent=error.message}
+  finally{toggle.disabled=false}
+ };
+ test.onclick=async()=>{
+  test.disabled=true;
+  try{await tnRequest('/api/modules/push','POST',{endpoint:subscription.endpoint});status.textContent='Aviso de prueba enviado al navegador.'}
+  catch(error){status.textContent=error.message}
+  finally{test.disabled=false}
+ };
+}
+function openPushMessages(){
+ if(location.hash!=='#mensajes'||!session?.token)return false;
+ history.replaceState(history.state,'',location.pathname+location.search);
+ route('messages');
+ return true;
+}
 async function settings(){
-  contentEl.innerHTML=`<div class="panel settings-pro"><div class="toolbar"><div><span class="eyebrow">CRYAPP SYSTEM</span><h3>Configuración</h3><p class="muted">Configuración simple y segura. El servidor está integrado y no se muestra al usuario.</p></div><span class="version-chip">WEB v${esc(C.WEB_VERSION)}</span></div><div class="server-grid"><div class="card server-status-card"><b>Estado de CryApp</b><div class="server-version"><span>Aplicación Web</span><strong>v${esc(C.WEB_VERSION)}</strong></div><div class="server-version"><span>Sincronización</span><strong id="apiVersion">Comprobando…</strong></div><p id="versionAdvice" class="muted">Verificando servicios…</p><button id="clearCache" class="secondary">Limpiar caché de datos</button></div><div class="card"><b>Cuenta y criadero</b><p class="muted">Administra tu identidad, fotografía y datos visibles del criadero.</p><button id="openProfile">Mi perfil</button></div><div class="card"><b>Copia de seguridad</b><p class="muted">Descarga tus datos y fotos en un archivo antes de eliminar la cuenta.</p><button id="downloadAccountBackup" class="secondary" type="button">Descargar copia de seguridad</button></div><div class="card"><b>Eliminar cuenta</b><p class="muted">Elimina definitivamente tus datos de CryApp. Esta acción no se puede deshacer.</p><form id="deleteAccountForm"><div class="field"><label>Contraseña actual</label><input name="password" type="password" autocomplete="current-password" required></div><div class="field"><label>Escribe ELIMINAR para confirmar</label><input name="confirmation" required pattern="ELIMINAR" autocomplete="off"></div><button class="danger" type="submit">Eliminar cuenta definitivamente</button></form></div></div></div>`;
+  contentEl.innerHTML=`<div class="panel settings-pro"><div class="toolbar"><div><span class="eyebrow">CRYAPP SYSTEM</span><h3>Configuración</h3><p class="muted">Configuración simple y segura. El servidor está integrado y no se muestra al usuario.</p></div><span class="version-chip">WEB v${esc(C.WEB_VERSION)}</span></div><div class="server-grid"><div class="card server-status-card"><b>Estado de CryApp</b><div class="server-version"><span>Aplicación Web</span><strong>v${esc(C.WEB_VERSION)}</strong></div><div class="server-version"><span>Sincronización</span><strong id="apiVersion">Comprobando…</strong></div><p id="versionAdvice" class="muted">Verificando servicios…</p><button id="clearCache" class="secondary">Limpiar caché de datos</button></div><div class="card"><b>Cuenta y criadero</b><p class="muted">Administra tu identidad, fotografía y datos visibles del criadero.</p><button id="openProfile">Mi perfil</button></div><div class="card" id="pushSettings"><b>Notificaciones de mensajes</b><p class="muted" data-push-status aria-live="polite">Comprobando compatibilidad…</p><button type="button" data-push-toggle hidden style="display:none" class="secondary">Activar en este dispositivo</button><button type="button" data-push-test hidden style="display:none" class="secondary">Enviar prueba</button></div><div class="card"><b>Copia de seguridad</b><p class="muted">Descarga tus datos y fotos en un archivo antes de eliminar la cuenta.</p><button id="downloadAccountBackup" class="secondary" type="button">Descargar copia de seguridad</button></div><div class="card"><b>Eliminar cuenta</b><p class="muted">Elimina definitivamente tus datos de CryApp. Esta acción no se puede deshacer.</p><form id="deleteAccountForm"><div class="field"><label>Contraseña actual</label><input name="password" type="password" autocomplete="current-password" required></div><div class="field"><label>Escribe ELIMINAR para confirmar</label><input name="confirmation" required pattern="ELIMINAR" autocomplete="off"></div><button class="danger" type="submit">Eliminar cuenta definitivamente</button></form></div></div></div>`;
+  setupPushSettings();
   const apiEl=document.getElementById('apiVersion'), advice=document.getElementById('versionAdvice');
   document.getElementById('clearCache')?.addEventListener('click',()=>{clearDataCache();toast('Caché de datos limpiada')});
   document.getElementById('openProfile')?.addEventListener('click',()=>route('profile'));document.getElementById('downloadAccountBackup')?.addEventListener('click',e=>downloadCryAppBackup(e.currentTarget));document.getElementById('deleteAccountForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(!confirm('Se eliminarán de forma permanente tu cuenta y los datos asociados. ¿Deseas continuar?'))return;const submit=e.currentTarget.querySelector('button[type="submit"]');submit.disabled=true;try{await api('auth.delete',{password:f.get('password'),confirmation:f.get('confirmation')});const uid=session?.user?.userId||'';for(const k of Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(Boolean)){if(k==='cryapp_truenas_session'||k.startsWith('crycache_')||k.startsWith('cryapp_seen_')||k.startsWith('cryapp_pro_'+uid+'_')||['cry260_gallery','cry260_calendar','cry260_layout','cryapp_open_peer'].includes(k))localStorage.removeItem(k)}session=null;stopMsgPolling();alert('La cuenta y sus datos se eliminaron definitivamente.');location.reload()}catch(x){toast(x.message||'No se pudo eliminar la cuenta');submit.disabled=false}});
@@ -1003,7 +1078,7 @@ loginForm.onsubmit=async e=>{
  }
 };
 function cryShowLogin(){registerForm.classList.add('hidden');loginForm.classList.remove('hidden');['loginIntro','showForgot','showRegister','authSeparator','cry-auth-features'].forEach(id=>document.getElementById(id)?.classList.remove('hidden'));document.getElementById('registerBack')?.classList.add('hidden');authStatus.textContent=''}function cryShowRegistration(){loginForm.classList.add('hidden');['loginIntro','showForgot','showRegister','authSeparator','cry-auth-features'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));registerForm.classList.remove('hidden');document.getElementById('registerBack')?.classList.remove('hidden');authStatus.textContent='';regEmail.focus()}showRegister.onclick=cryShowRegistration;document.getElementById('registerBack').onclick=cryShowLogin;registerForm.onsubmit=async e=>{e.preventDefault();const email=regEmail.value.trim(),password=regPassword.value,name=regName.value.trim();if(name.length<2){authStatus.textContent='Escribe tu nombre o criadero (mínimo 2 caracteres).';return}if(password.length<12||password.length>72){authStatus.textContent='La contraseña debe tener entre 12 y 72 caracteres.';return}const btn=registerForm.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;authStatus.textContent='Creando tu cuenta…';try{await api('auth.register',{email,password,name});cryShowLogin();authStatus.textContent='Cuenta creada. Iniciando sesión…';try{const login=await api('auth.login',{email,password});session={token:login.token,user:login.user};localStorage.setItem('cryapp_truenas_session',JSON.stringify(session));regPassword.value='';document.getElementById('password').value='';authStatus.textContent='';toast('Bienvenido a CryApp');await enter()}catch(loginError){document.getElementById('email').value=email;regPassword.value='';authStatus.textContent='La cuenta fue creada, pero no se pudo iniciar sesión automáticamente: '+loginError.message+'. Intenta iniciar sesión manualmente.'}}catch(x){authStatus.textContent=x.message}finally{if(btn)btn.disabled=false}};
-logout.onclick=async()=>{try{await api('auth.logout')}catch{}localStorage.removeItem('cryapp_truenas_session');localStorage.removeItem('cryapp_open_peer');location.reload()};
+logout.onclick=async()=>{await disconnectPushDevice().catch(()=>{});try{await api('auth.logout')}catch{}localStorage.removeItem('cryapp_truenas_session');localStorage.removeItem('cryapp_open_peer');location.reload()};
 window.addEventListener('storage',event=>{
  if(event.key!=='cryapp_truenas_session'||!session?.token)return;
  let nextToken;
@@ -1016,7 +1091,7 @@ window.addEventListener('storage',event=>{
  document.getElementById('notificationCenter')?.remove();
  location.reload();
 });
-window.addEventListener('hashchange',()=>{if(session?.token)openBirdFromQr()});
+window.addEventListener('hashchange',()=>{if(session?.token&&!openPushMessages())openBirdFromQr()});
 boot();
 
 const androidBtn=document.getElementById('androidDownload');if(androidBtn)androidBtn.onclick=e=>{if(!C.ANDROID_APP_URL){e.preventDefault();toast('La app Android estará disponible próximamente.');}else androidBtn.href=C.ANDROID_APP_URL};
