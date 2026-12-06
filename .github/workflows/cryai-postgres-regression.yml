@@ -1,0 +1,15 @@
+name: CryAI PostgreSQL regression
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/cryai-postgres-regression.yml'
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check backend/server.js && node --test backend/test/cryai-postgres.test.js
