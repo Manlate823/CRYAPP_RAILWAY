@@ -26,7 +26,7 @@ const ejemplares = createEjemplares(pool);
 const modules = createModules(pool);
 const subscriptions = createSubscriptions(pool);
 const stripe = createStripe(pool, subscriptions.identify);
-const ai = createAi();
+const ai = createAi({pool});
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
