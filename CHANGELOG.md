@@ -1,3 +1,8 @@
+## 2026-12-06 — Ejemplares elegibles en Eventos
+- Rama `railway-frontend`. Respaldo verificado `backup/pre-filtro-eventos-20261206` en `fd2d143a472cce67c691274bc5377f2a35ab261d`.
+- El formulario de Eventos solo ofrece machos activos. Si no hay opciones, muestra un aviso y deshabilita Guardar. El historial sigue consultando todos los ejemplares.
+- Pruebas locales de sintaxis y representación del formulario con datos simulados.
+
 ## 2026-12-06 — Estado del ave
 - Rama `railway-frontend`. Respaldo verificado `backup/pre-estado-ave-20261206-web` en `db6fdc74212c9348c2c95515cbc8c2944d53ff05`.
 - El alta y la edición ofrecen Activo, Vendido, Recría, Fallecido y Descarte. El estado se muestra en la tarjeta y la ficha, y se guarda en el campo existente de la API.
