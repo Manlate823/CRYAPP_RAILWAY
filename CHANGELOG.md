@@ -1,3 +1,9 @@
+## 2026-12-06 — Estado del ave
+- Rama `railway-frontend`. Respaldo verificado `backup/pre-estado-ave-20261206-web` en `db6fdc74212c9348c2c95515cbc8c2944d53ff05`.
+- El alta y la edición ofrecen Activo, Vendido, Recría, Fallecido y Descarte. El estado se muestra en la tarjeta y la ficha, y se guarda en el campo existente de la API.
+- Activo es el valor inicial. Editar otros campos conserva el estado anterior, incluidos valores heredados. Se actualizó la versión del script servido al navegador.
+- Pruebas locales de sintaxis, formulario y guardado con API simulada.
+
 # 2026-12-04 — Registro de ejemplares
 - Corregida la etiqueta de fotografía que se extendía verticalmente y oscurecía el logotipo. Sin cambios en archivos de fotos ni backend.
 
