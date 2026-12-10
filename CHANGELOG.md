@@ -1,3 +1,8 @@
+## 2026-12-09 — Linaje: filtro Recría
+
+- Padre: machos en Recría; Madre: hembras en Recría. Se conserva la selección genealógica existente.
+- Commit: ad97f3d67b9f034117fde698e6576b7d5c421282.
+
 ## 2026-12-06 — Ejemplares elegibles en Eventos
 - Rama `railway-frontend`. Respaldo verificado `backup/pre-filtro-eventos-20261206` en `fd2d143a472cce67c691274bc5377f2a35ab261d`.
 - El formulario de Eventos solo ofrece machos activos. Si no hay opciones, muestra un aviso y deshabilita Guardar. El historial sigue consultando todos los ejemplares.
