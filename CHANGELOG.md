@@ -1,3 +1,8 @@
+## 2026-12-10 — Impresión del árbol genealógico
+- Rama railway-frontend; respaldo backup/pre-familytree-print-20261210, CSS y JS verificados.
+- Reglas de impresión independientes, eliminación de recortes y escala automática según tamaño del árbol. Sin cambios al certificado.
+- Revisión de código; prueba visual pendiente.
+
 ## 2026-12-10 — Compactar impresión de pedigrí
 - Rama railway-frontend; respaldo backup/pre-pedigree-onepage-20261210, CSS verificado.
 - Reducir altura, tipografía y espacios de impresión para incluir marcación en una hoja A4 horizontal. Prueba visual pendiente.
