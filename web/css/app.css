@@ -1265,3 +1265,18 @@ button:not(:disabled):active{transform:scale(.985)}
  #pedigreeCertificate .chick-mark-location-group input[type=checkbox]{width:10px!important;min-height:10px!important}
  #pedigreeCertificate .chick-mark-location-group{gap:1px!important}
 }
+
+/* Family tree print: independent from the pedigree certificate. */
+@media print {
+ html:has(.familytree-page),body:has(.familytree-page){height:auto!important;overflow:visible!important;margin:0!important;background:white!important}
+ body:has(.familytree-page) *:not(:has(.familytree-page)):not(.familytree-page):not(.familytree-page *){display:none!important}
+ body:has(.familytree-page) *:has(.familytree-page){display:block!important;position:static!important;overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;transform:none!important;contain:none!important}
+ .familytree-page,.familytree-page *{visibility:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .familytree-page{position:static!important;overflow:visible!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;background:white!important;border:0!important;box-shadow:none!important}
+ .familytree-page .genealogy-head{display:block!important;margin:0 0 3mm!important;color:#171717!important}
+ .familytree-page .genealogy-head h3{color:#171717!important;margin:0!important}
+ .familytree-page .genealogy-head p,.familytree-page .genealogy-head button,.familytree-controls,.auto-tree-note{display:none!important}
+ #autoTreeViewport{display:block!important;overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;margin:0!important;border:0!important;background:white!important}
+ #autoTreeCanvas{transform:none!important;transition:none!important;min-width:0!important;min-height:0!important;width:max-content!important;padding:0!important;margin:0 auto!important;zoom:var(--tree-print-scale,0.5);break-inside:avoid}
+ .familytree-page .cry-tree-card{box-shadow:none!important}
+}
