@@ -1,3 +1,10 @@
+## 2026-12-10 — Certificado de pedigrí
+
+- Rama `railway-frontend`; respaldo `backup/pre-pedigree-20261210-web`, contenido de app.js verificado.
+- Construcción de padres y abuelos por identificadores registrados; protección ante ciclos y referencias ausentes. Sin cambios de base de datos.
+- Pruebas sintéticas: seis familiares, ejemplar inexistente, referencia ausente y ciclo. Validación en navegador y producción pendiente.
+- Commit: 44b9ed3e409d4af3f494ee3b65390474e52aa9cf.
+
 ## 2026-12-09 — Linaje: filtro Recría
 
 - Padre: machos en Recría; Madre: hembras en Recría. Se conserva la selección genealógica existente.
