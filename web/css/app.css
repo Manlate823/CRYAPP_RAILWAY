@@ -1240,3 +1240,28 @@ button:not(:disabled):active{transform:scale(.985)}
  #pedigreeCertificate .chick-mark-form .chick-mark-location-group label{font-size:9px!important}
  #pedigreeCertificate .chick-mark-target{width:10px!important;height:10px!important}
 }
+
+@media print {
+ #pedigreeCertificate{font-size:10px!important;line-height:1.15!important;break-inside:avoid!important;border-radius:8px!important}
+ #pedigreeCertificate header h2{font-size:16px!important;margin:2px 0!important}
+ #pedigreeCertificate .cert-scene{padding:5px!important;gap:5px!important}
+ #pedigreeCertificate .cert-bird-zone{height:130mm!important}
+ #pedigreeCertificate .cert-main-bird{height:95mm!important;max-height:95mm!important}
+ #pedigreeCertificate .cert-pedestal{height:45px!important;bottom:12px!important}
+ #pedigreeCertificate .cert-pedestal strong{font-size:18px!important;padding:3px 12px!important}
+ #pedigreeCertificate .cert-family h3{font-size:12px!important;margin:3px 0!important}
+ #pedigreeCertificate .cert-node{padding:3px 5px!important;box-shadow:none!important}
+ #pedigreeCertificate .cert-node b{font-size:11px!important}
+ #pedigreeCertificate .cert-node span,#pedigreeCertificate .cert-node small{font-size:8px!important}
+ #pedigreeCertificate .cert-data{padding:4px!important}
+ #pedigreeCertificate .cert-data h3{grid-column:1/-1}
+ #pedigreeCertificate .cert-data>div{grid-template-columns:1fr 1fr!important}
+ #pedigreeCertificate .cert-data b{font-size:10px!important;white-space:normal!important}
+ #pedigreeCertificate .cert-chick-mark{padding:4px!important;margin:3px 0!important}
+ #pedigreeCertificate .chick-mark-head small,#pedigreeCertificate .chick-mark-diagram small{font-size:8px!important}
+ #pedigreeCertificate .chick-mark-diagram{width:22%!important}
+ #pedigreeCertificate .chick-mark-form label{font-size:8px!important;gap:1px!important}
+ #pedigreeCertificate .chick-mark-form input:not([type=checkbox]),#pedigreeCertificate .chick-mark-form select{height:16px!important;font-size:9px!important}
+ #pedigreeCertificate .chick-mark-location-group input[type=checkbox]{width:10px!important;min-height:10px!important}
+ #pedigreeCertificate .chick-mark-location-group{gap:1px!important}
+}
