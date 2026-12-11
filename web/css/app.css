@@ -1213,3 +1213,30 @@ button:not(:disabled):active{transform:scale(.985)}
 .cry-brand-ribbon{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}.cry-brand-track span{font-size:clamp(1rem,1.7vw,1.4rem)}
 
 .cry-brand-ribbon{background:radial-gradient(ellipse at 50% 0,#651b19,transparent 75%),linear-gradient(110deg,#100d0d,#251510,#100d0d)!important;border-block:1px solid #77502d!important;border-radius:8px!important}.cry-brand-track span{padding-inline:36px}
+
+@media print {
+ @page {size:A4 landscape;margin:8mm}
+ html:has(#pedigreeCertificate),body:has(#pedigreeCertificate){height:auto!important;overflow:visible!important;margin:0!important;background:white!important}
+ body:has(#pedigreeCertificate) *:not(:has(#pedigreeCertificate)):not(#pedigreeCertificate):not(#pedigreeCertificate *){display:none!important}
+ body:has(#pedigreeCertificate) *:has(#pedigreeCertificate){display:block!important;position:static!important;overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;transform:none!important;contain:none!important;clip-path:none!important}
+ #pedigreeCertificate{position:static!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;box-shadow:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #pedigreeCertificate header{position:static!important;padding:8px 12px!important;min-height:0!important}
+ #pedigreeCertificate .cert-actions,#pedigreeCertificate .chick-mark-actions{display:none!important}
+ #pedigreeCertificate .cert-scene{display:grid!important;grid-template-columns:36% minmax(0,1fr)!important;gap:10px!important;padding:10px!important;height:auto!important;min-height:0!important;overflow:visible!important}
+ #pedigreeCertificate .cert-bird-zone{position:relative!important;height:150mm!important;min-height:0!important}
+ #pedigreeCertificate .cert-main-bird{width:90%!important;height:120mm!important;max-height:120mm!important;object-fit:contain!important}
+ #pedigreeCertificate .cert-family{display:block!important;min-width:0!important;padding:4px!important}
+ #pedigreeCertificate .cert-lineage{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+ #pedigreeCertificate .cert-gen{gap:4px!important}
+ #pedigreeCertificate .cert-node{min-height:0!important;padding:5px 7px!important}
+ #pedigreeCertificate .cert-data{gap:3px!important;margin:5px 0!important}
+ #pedigreeCertificate .cert-data div{padding:3px 5px!important}
+ #pedigreeCertificate .cert-chick-mark{display:block!important;margin:5px 0 0!important;padding:5px!important;break-inside:avoid}
+ #pedigreeCertificate .chick-mark-head{margin:0!important}
+ #pedigreeCertificate .chick-mark-diagram{float:left;width:28%!important;margin:2px 6px 0 0!important;padding:3px!important}
+ #pedigreeCertificate .chick-mark-form{gap:3px!important}
+ #pedigreeCertificate .chick-mark-form input:not([type=checkbox]),#pedigreeCertificate .chick-mark-form select{min-height:0!important;padding:2px!important;font-size:10px!important}
+ #pedigreeCertificate .chick-mark-location-group{padding:3px!important;gap:2px!important}
+ #pedigreeCertificate .chick-mark-form .chick-mark-location-group label{font-size:9px!important}
+ #pedigreeCertificate .chick-mark-target{width:10px!important;height:10px!important}
+}
