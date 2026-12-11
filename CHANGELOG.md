@@ -1,3 +1,7 @@
+## 2026-12-10 — Buscador profesional de ejemplares
+- Búsqueda por placa/nombre, filtros por sexo y estado, orden por nombre/placa, contador y limpieza. Diseño adaptable grafito y dorado.
+- Respaldo backup/pre-professional-bird-search-20261210. Sintaxis de función revisada; prueba visual pendiente.
+
 ## 2026-12-10 — Impresión del árbol genealógico
 - Rama railway-frontend; respaldo backup/pre-familytree-print-20261210, CSS y JS verificados.
 - Reglas de impresión independientes, eliminación de recortes y escala automática según tamaño del árbol. Sin cambios al certificado.
