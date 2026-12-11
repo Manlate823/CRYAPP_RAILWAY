@@ -188,7 +188,7 @@ case 'auth.backup':return await tnRequest('/api/auth/backup');
  case 'market.delete':return await tnRequest('/api/modules/market/'+encodeURIComponent(data.listingId),'DELETE');
  case 'market.status':return await tnRequest('/api/modules/market/'+encodeURIComponent(data.listingId),'PATCH',{status:data.status});
  case 'breeding.rankings':{const b=(await api('birds.list')).items;return {ok:true,items:b.map(x=>({...x,children:b.filter(y=>y.fatherId===x.birdId||y.motherId===x.birdId).length,wins:0,effectiveness:0})).filter(x=>x.children).map(x=>({name:x.name,children:x.children,wins:x.wins,effectiveness:x.effectiveness}))};}
- case 'genealogy.tree':{const b=(await api('birds.list')).items;return {ok:true,tree:b.find(x=>x.birdId===data.birdId)||null};}
+ case 'genealogy.tree':{const b=(await api('birds.list')).items;return {ok:true,tree:buildPedigreeTree(b,data.birdId)};}
  case 'market.notices':return await tnRequest('/api/modules/market_notices');
  case 'messages.presence':return await tnRequest('/api/modules/presence','POST',{});
  case 'messages.contacts':return await tnRequest('/api/modules/contacts');
@@ -940,9 +940,19 @@ async function hydratePedigreeMarking(bird){
   status.textContent=saved?'Datos guardados. Puedes editarlos y volver a guardar.':'Completa los valores y guarda la identificación.';
  }catch(error){status.textContent='No se pudo cargar la identificación: '+error.message}
 }
+function buildPedigreeTree(birds,id){
+ const byId=new Map(birds.filter(b=>b?.birdId).map(b=>[String(b.birdId),b]));
+ function walk(id,depth,seen){
+  if(!id||seen.has(String(id)))return null;
+  const b=byId.get(String(id));if(!b)return null;
+  const next=new Set(seen);next.add(String(id));
+  return {...b,father:depth?walk(b.fatherId,depth-1,next):null,mother:depth?walk(b.motherId,depth-1,next):null};
+ }
+ return walk(id,2,new Set());
+}
 function renderHorizontalPedigree(t){
  if(!t)return '<div class="empty">No hay información genealógica registrada.</div>';
- t=birdFull(t);let f=birdFull(t.father),m=birdFull(t.mother),pf=birdFull(f?.father),pm=birdFull(f?.mother),mf=birdFull(m?.father),mm=birdFull(m?.mother);
+ t=Object.hasOwn(t,'father')?t:(buildPedigreeTree(cache.birds,t.birdId)||t);let f=t.father,m=t.mother,pf=f?.father,pm=f?.mother,mf=m?.father,mm=m?.mother;
  let birth=formatDateDO(t.birthDate);
  const node=(b,l)=>b?`<div class="cert-node"><span>${esc(l)}</span><b>${esc(birdIdentity(b))}</b><small>${b.plate?'#'+esc(b.plate):''}</small></div>`:`<div class="cert-node missing"><span>${esc(l)}</span><b>Sin asignar</b></div>`;
  return `<section class="pedigree-cert-pro" id="pedigreeCertificate">
