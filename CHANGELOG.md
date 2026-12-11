@@ -1,3 +1,8 @@
+## 2026-12-10 — Impresión de pedigrí
+- Rama railway-frontend; respaldo backup/pre-pedigree-print-20261210 (CSS verificado).
+- Aislamiento del certificado, eliminación de recortes de contenedores y formato horizontal A4; identificación de pollitos visible.
+- Revisión de reglas CSS; prueba de impresión real pendiente.
+
 ## 2026-12-10 — Certificado de pedigrí
 
 - Rama `railway-frontend`; respaldo `backup/pre-pedigree-20261210-web`, contenido de app.js verificado.
