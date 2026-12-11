@@ -1282,3 +1282,27 @@ button:not(:disabled):active{transform:scale(.985)}
 }
 
 .bird-search-pro{margin:18px 0;padding:18px;border:1px solid #b78b4138;border-radius:16px;background:linear-gradient(135deg,#202127,#13151a);box-shadow:0 8px 22px #0003}.bird-search-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.bird-search-heading span{color:#d6ad65;font-size:10px;font-weight:800;letter-spacing:.14em}.bird-search-heading h4{margin:4px 0;color:#f5f0e7;font-size:17px}.bird-search-heading small{color:#e5c17e;background:#b78b4114;border:1px solid #b78b4138;border-radius:20px;padding:6px 12px;white-space:nowrap}.bird-search-controls{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(125px,1fr)) auto;gap:9px;align-items:center}.bird-search-input{display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid #b78b4155;border-radius:10px;background:#101217;color:#d6ad65;min-width:0}.bird-search-input:focus-within{border-color:#d6ad65;box-shadow:0 0 0 2px #d6ad6522}.bird-search-input input{border:0!important;background:transparent!important;box-shadow:none!important;padding:12px 0!important;width:100%;min-width:0;color:#f5f0e7}.bird-search-controls select,.bird-search-controls button{min-height:44px;border-radius:10px;margin:0}.bird-search-controls select{background:#101217;color:#f5f0e7;border:1px solid #393b43;min-width:0;width:100%}.bird-search-controls button{white-space:nowrap}@media(max-width:1050px){.bird-search-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.bird-search-input{grid-column:1/-1}}@media(max-width:480px){.bird-search-pro{padding:12px}.bird-search-heading{align-items:flex-start;flex-wrap:wrap}.bird-search-controls{gap:7px}.bird-search-controls select{font-size:12px}}
+
+/* Mobile genealogy: screen only; preserve desktop and print layout. */
+@media screen and (max-width: 800px){
+ #content .genealogy-pro,#content .familytree-page{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
+ #pedigreeCertificate{width:100%;max-width:100%;box-sizing:border-box}
+ #pedigreeCertificate>header{display:flex!important;flex-direction:column;align-items:stretch;gap:12px;padding:14px!important}
+ #pedigreeCertificate>header h2{font-size:clamp(16px,4.5vw,22px);overflow-wrap:anywhere}
+ #pedigreeCertificate .cert-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0}
+ #pedigreeCertificate .cert-actions button{display:block!important;min-width:0;white-space:normal;min-height:44px;padding:8px;font-size:12px}
+ #pedigreeCertificate .cert-actions button:last-child{grid-column:1/-1;font-size:15px}
+ #pedigreeCertificate .cert-scene{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}
+ #pedigreeCertificate .cert-bird-zone{min-height:420px!important;height:420px!important}
+ #pedigreeCertificate .cert-family{min-width:0;padding:12px!important;overflow-x:auto}
+ #pedigreeCertificate .cert-lineage{min-width:0;grid-template-columns:minmax(0,1fr)!important;gap:10px}
+ #pedigreeCertificate .cert-node{min-width:0;overflow-wrap:anywhere}
+ #pedigreeCertificate .cert-data{min-width:0;overflow-wrap:anywhere}
+ #pedigreeCertificate .cert-data>div{min-width:0}
+ .familytree-page .familytree-controls{grid-template-columns:minmax(0,1fr)!important;gap:10px;min-width:0}
+ .familytree-page .auto-tree-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible!important;gap:8px;width:100%;min-width:0}
+ .familytree-page .auto-tree-actions button{display:block!important;white-space:normal;min-height:44px;min-width:0;padding:8px;font-size:12px}
+ .familytree-page #autoTreePrint{grid-column:1/-1;min-height:46px;font-size:15px}
+ .familytree-page .familytree-viewport{width:100%;max-width:100%;box-sizing:border-box;overflow:auto!important;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;height:60vh;min-height:300px;padding:20px 12px}
+ .familytree-page .cry-tree-canvas{width:max-content;min-width:100%;max-width:none}
+}
