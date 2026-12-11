@@ -1,3 +1,7 @@
+## 2026-12-11 — Genealogía móvil
+- Certificado y árbol: controles de impresión visibles, diseño adaptable y desplazamiento táctil. CSS limitado a pantalla de hasta 800px; impresión y escritorio sin cambios.
+- Respaldo: backup/pre-mobile-genealogy-20261211. Prueba en dispositivo pendiente.
+
 ## 2026-12-10 — Buscador profesional de ejemplares
 - Búsqueda por placa/nombre, filtros por sexo y estado, orden por nombre/placa, contador y limpieza. Diseño adaptable grafito y dorado.
 - Respaldo backup/pre-professional-bird-search-20261210. Sintaxis de función revisada; prueba visual pendiente.
