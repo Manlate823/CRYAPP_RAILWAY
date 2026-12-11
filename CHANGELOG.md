@@ -1,3 +1,7 @@
+## 2026-12-10 — Compactar impresión de pedigrí
+- Rama railway-frontend; respaldo backup/pre-pedigree-onepage-20261210, CSS verificado.
+- Reducir altura, tipografía y espacios de impresión para incluir marcación en una hoja A4 horizontal. Prueba visual pendiente.
+
 ## 2026-12-10 — Impresión de pedigrí
 - Rama railway-frontend; respaldo backup/pre-pedigree-print-20261210 (CSS verificado).
 - Aislamiento del certificado, eliminación de recortes de contenedores y formato horizontal A4; identificación de pollitos visible.
